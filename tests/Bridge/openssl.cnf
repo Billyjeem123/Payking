@@ -1,0 +1,4 @@
+# Minimal configuration for ephemeral test RSA keys, including Windows PHP builds.
+[req]
+distinguished_name = test_dn
+[test_dn]

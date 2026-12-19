@@ -1,0 +1,149 @@
+:root {
+    --bg-gradient: linear-gradient(
+        92.19deg,
+        #ff9d4d 0%,
+        #F26522 50%,
+        #F26522 100%
+    ) !important;
+    --primary-color: #F26522 !important;
+}
+
+.page-title {
+    font-size: 25px !important;
+}
+
+/* SIDE NAVIGATION - DEFAULT & HOVER STATES */
+.side-nav-link,
+.side-nav-item a {
+    border-radius: 5px !important;
+    transition: all 0.2s ease;
+}
+
+.side-nav-link:hover,
+.side-nav-item a:hover {
+    background-color: rgba(255, 114, 0, 0.1) !important;
+    color: #ff7200 !important;
+}
+
+/* SIDE NAVIGATION - ALL ACTIVE STATES */
+/* Covers custom class, standard Bootstrap, Metronic, Hyper, and MetisMenu */
+.sidenav-active,
+.side-nav-item.active > a,
+.side-nav-link.active,
+.side-nav-second-level li.active > a,
+.side-nav-third-level li.active > a,
+.mm-active > a,
+.menuitem-active > a {
+    background: var(--primary-color) !important;
+    color: #ffffff !important;
+}
+
+/* Ensure active parent items with open dropdowns also stay highlighted */
+.side-nav-link[aria-expanded="true"] {
+    color: #ff7200 !important;
+}
+
+/* Ensure inner icons turn white when active */
+.sidenav-active i,
+.side-nav-item.active > a i,
+.side-nav-link.active i,
+.mm-active > a i,
+.menuitem-active > a i {
+    color: #ffffff !important;
+}
+
+/* GENERAL GRADIENTS & ACCENTS */
+.bg-gradient {
+    background: var(--bg-gradient) !important;
+    color: #ffffff;
+}
+.bg-pink {
+    background: rgba(255, 114, 0, 0.15) !important;
+}
+.btn-gradient {
+    background: var(--bg-gradient);
+    border-radius: 5px;
+    border: none;
+    color: #ffffff;
+    font-weight: 600;
+    transition: all 0.2s ease-in-out !important;
+}
+.border-gradient {
+    border: 1px solid transparent;
+    border-image-source: var(--bg-gradient);
+    border-image-slice: 1;
+}
+.border-gradient:hover {
+    background: var(--bg-gradient);
+    color: #ffffff !important;
+}
+.btn-gradient:hover {
+    background: linear-gradient(
+        92.19deg,
+        #cc5b00 0%,
+        #ff7200 50%,
+        #ff9d4d 100%
+    ) !important;
+    color: #ffffff;
+}
+.text-dark {
+    color: #000000 !important;
+}
+
+/* FORM INPUTS & FOCUS STATES */
+input:focus,
+textarea:focus,
+select:focus {
+    border-color: #ff7200 !important;
+    box-shadow: 0 0 0 0.2rem rgba(255, 114, 0, 0.25) !important;
+}
+input.text-dark {
+    color: #000000 !important;
+    font-weight: 500;
+}
+label {
+    color: #000000;
+}
+.flex-property-0 {
+    flex-grow: 0 !important;
+    flex-basis: content !important;
+    text-align: center !important;
+}
+
+/* TABS & PILLS */
+.nav-pills .nav-link.active,
+.nav-pills .show > .nav-link {
+    background: var(--primary-color) !important;
+    color: #ffffff !important;
+}
+.text-gradient {
+    background: var(--bg-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.nav-tabs.nav-bordered li a {
+    color: #000000;
+}
+.nav-tabs.nav-bordered li a.active {
+    background: var(--primary-color) !important;
+    color: #ffffff !important;
+    border-bottom: 2px solid var(--primary-color) !important;
+}
+
+/* SWITCHES & TABLES */
+.sms-page input[data-switch]:checked + label {
+    background-color: #FF7200 !important;
+}
+
+table td,
+table th {
+    color: #000000 !important;
+    font-size: 13px;
+    max-width: 200px;
+    text-align: center;
+}
+table th {
+    text-transform: uppercase;
+    padding: 1rem 5px !important;
+    text-align: center;
+}

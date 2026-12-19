@@ -1,0 +1,67 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    name: Deploy ReonCash
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 🚀 Start Deployment
+        run: echo "Starting deployment..."
+
+      - uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+
+      - name: 📍 Show Deployment Target
+        run: |
+          echo "Deploying ReonCash"
+          echo "Host: ${{ secrets.BILLVAULT_SSH_HOST }}"
+          echo "Path: /home/billvaul/crypto.billvault.org"
+
+      - name: 🕵️ Check Migration Changes
+        id: migration-check
+        run: |
+          if git diff --name-only ${{ github.event.before }} ${{ github.sha }} | grep -qE '^database/migrations/'; then
+            echo "MIGRATION_CHANGED=true" >> $GITHUB_ENV
+          else
+            echo "MIGRATION_CHANGED=false" >> $GITHUB_ENV
+          fi
+
+      - name: 📦 Upload Files via SCP
+        uses: appleboy/scp-action@v0.1.4
+        with:
+          host: ${{ secrets.BILLVAULT_SSH_HOST }}
+          username: ${{ secrets.BILLVAULT_SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+          source: "."
+          target: /home/billvaul/crypto.billvault.org
+          rm: false
+
+      - name: 🔧 Run Post Deploy Commands
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: ${{ secrets.BILLVAULT_SSH_HOST }}
+          username: ${{ secrets.BILLVAULT_SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+          script: |
+            cd /home/billvaul/crypto.billvault.org
+
+            php artisan optimize:clear
+
+            if [ "${{ env.MIGRATION_CHANGED }}" = "true" ]; then
+              echo "Running migrations..."
+              php artisan migrate --force
+            else
+              echo "No migration changes detected."
+            fi
+
+      - name: ✅ Deployment Complete
+        run: echo "ReonCash deployed successfully!!"

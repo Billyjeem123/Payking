@@ -1,0 +1,14 @@
+{
+    "name": "reoncash/bridge-api-tests",
+    "description": "Isolated Bridge API test harness; does not change the application's lockfile",
+    "require-dev": {
+        "orchestra/testbench": "^8.0",
+        "phpunit/phpunit": "^10.5",
+        "spatie/laravel-permission": "^6.0",
+        "guzzlehttp/guzzle": "^7.2",
+        "laravel/sanctum": "^3.2"
+    },
+    "autoload": {"psr-4": {"App\\": "../../app/"}},
+    "autoload-dev": {"psr-4": {"BridgeTests\\": "./"}},
+    "config": {"platform": {"php": "8.2.12"}, "allow-plugins": false}
+}
