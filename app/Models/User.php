@@ -166,87 +166,14 @@ class User extends Authenticatable
 
 
 
-    public function referrals()
-    {
-        return $this->hasMany(Referral::class, 'referrer_id');
-    }
-
     public function activity_logs()
     {
         return $this->hasMany(UserActivityLog::class, 'user_id')->orderBy('created_at', 'desc');
     }
 
-    public function referredBy()
-    {
-        return $this->hasOne(Referral::class, 'referred_id');
-    }
-
-    public static function generateUniqueReferralCode(string $firstName): string
-    {
-        $prefix = strtoupper($firstName);
-
-        do {
-            $code = $prefix . rand(1000, 9999);
-        } while (User::where('referral_code', $code)->exists());
-
-        return $code;
-    }
-
-
-    public function getReferralLink(): array
-    {
-        return [
-            'referral_code' => $this->referral_code,
-            'ios_link' => "https://apps.apple.com/app/yourapp?ref={$this->referral_code}",
-            'android_link' => "https://play.google.com/store/apps/details?id=com.yourapp&ref={$this->referral_code}",
-            'web_link' => url("/register?ref={$this->referral_code}")
-        ];
-    }
-
-    public function getReferralStats(): array
-    {
-        $totalReferrals = $this->referrals()->count();
-        $completedReferrals = $this->referrals()->completed()->count();
-        $pendingReferrals = $this->referrals()->pending()->count();
-        $totalEarnings = $this->referrals()->completed()->sum('reward_amount');
-
-        return [
-            'total_referrals' => $totalReferrals,
-            'completed_referrals' => $completedReferrals,
-            'pending_referrals' => $pendingReferrals,
-            'total_earnings' => $totalEarnings,
-            'referral_code' => $this->referral_code
-        ];
-    }
-
-
     public function tier()
     {
         return $this->hasOne(Tier::class, 'name', 'account_level');
-    }
-
-    public function usdtWallet()
-    {
-        return $this->hasOne(UsdtWallet::class);
-    }
-
-    public function physical_card()
-    {
-        return $this->hasOne(NairaCard::class);
-    }
-
-    public function virtual_card()
-    {
-        $preferredProvider = Utility::getSetting('preferred_virtual_card_provider', 'strowallet');
-
-        return $this->hasOne(VirtualCard::class, 'user_id')
-            ->when($preferredProvider, function ($query, $provider) {
-                return $query->where('provider', $provider);
-            });
-    }
-    public function virtual_cards()
-    {
-        return $this->hasMany(UserVirtualCard::class, 'user_id');
     }
 
 
@@ -579,7 +506,7 @@ class User extends Authenticatable
 
     public function account_details()
     {
-        $preferredProvider = Utility::getSetting('preferred_virtual_card_provider', '9psb');
+        $preferredProvider = Utility::getSetting('preferred_payment_provider', 'nomba');
 
         return $this->hasOne(VirtualAccount::class, 'user_id')
             ->when($preferredProvider, function ($query, $provider) {
@@ -587,70 +514,9 @@ class User extends Authenticatable
             });
     }
 
-
-    public function quidaxAccount()
-    {
-        return $this->hasOne(QuidaxAccount::class, 'user_id');
-    }
-
-
-    public function quidaxPaymentAddresses()
-    {
-        return $this->hasMany(QuidaxPaymentAddress::class, 'user_id');
-    }
-
-    /**
-     * Relationship to fetch all quidax  wallets currencies
-     */
-    public function quidaxWallet()
-    {
-        return $this->hasMany(QuidaxWallet::class, 'user_id');
-    }
-
-    public function quidaxPaymentAddressByCurrency(string $currency)
-    {
-        return $this->quidaxPaymentAddresses()
-            ->select('quidax_user_id', 'network', 'address', 'img')
-            ->where('currency', strtolower($currency))
-            ->first();
-    }
-
-    /**
-     * Get all investment subscriptions for the user.
-     */
-    public function investments()
-    {
-        return $this->hasMany(UserInvestment::class, 'user_id');
-    }
-
     public function cryptoSetting()
     {
         return $this->hasOne(UserCryptoSetting::class);
-    }
-
-
-    /**
-     * Get all investment plan subscriptions for the user.
-     */
-    public function userInvestments()
-    {
-        return $this->hasMany(UserInvestment::class, 'user_id');
-    }
-
-    /**
-     * Get the dedicated investment wallet for the user.
-     */
-    public function investmentWallet()
-    {
-        return $this->hasOne(InvestmentWallet::class, 'user_id');
-    }
-
-    /**
-     * Get all investment transaction ledger logs for the user.
-     */
-    public function investmentTransactions()
-    {
-        return $this->hasMany(InvestmentTransaction::class, 'user_id');
     }
 
 }

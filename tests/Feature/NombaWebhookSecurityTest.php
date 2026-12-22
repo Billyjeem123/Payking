@@ -211,7 +211,7 @@ class NombaWebhookSecurityTest extends TestCase
         $this->assertSame(bcadd($expected, '0', 2), $this->balance($w), $msg ?: 'wallet balance');
     }
 
-    public function status(TransactionLog $t): string
+    public function txStatus(TransactionLog $t): string
     {
         return (string)TransactionLog::whereKey($t->id)->value('status');
     }
@@ -399,7 +399,7 @@ class NombaWebhookSecurityTest extends TestCase
         $this->send($p, ['sig' => $sig])->assertStatus(200);
 
         $this->assertBalance('1000.00', $wallet);
-        $this->assertSame('pending', $this->status($txn));
+        $this->assertSame('pending', $this->txStatus($txn));
         $this->assertSame('needs_review', $this->inbox($p)->status);
         $this->assertSame('manual_review_required', $this->inbox($p)->result);
     }
@@ -413,7 +413,7 @@ class NombaWebhookSecurityTest extends TestCase
         $this->send($p)->assertStatus(200);
 
         $this->assertBalance('500.00', $wallet);
-        $this->assertSame('pending', $this->status($txn));
+        $this->assertSame('pending', $this->txStatus($txn));
         $this->assertSame('needs_review', $this->inbox($p)->status);
     }
 
@@ -452,7 +452,7 @@ class NombaWebhookSecurityTest extends TestCase
         $swapped['data']['transaction']['merchantTxRef'] = $victimTxn->transaction_reference;
         $this->send($swapped, ['sig' => $sig])->assertStatus(200)->assertSee('duplicate_ignored');
 
-        $this->assertSame('pending', $this->status($victimTxn));
+        $this->assertSame('pending', $this->txStatus($victimTxn));
         $this->assertBalance('0.00', $victimWallet);
     }
 
@@ -481,7 +481,7 @@ class NombaWebhookSecurityTest extends TestCase
         $p = $this->payload('payout_success', ['merchantTxRef' => "x' OR '1'='1", 'transactionAmount' => 100]);
         $this->send($p)->assertStatus(503); // no match => "not there yet", never "matched everything"
 
-        $this->assertSame('pending', $this->status($victim));
+        $this->assertSame('pending', $this->txStatus($victim));
     }
 
     /* =====================================================================
@@ -559,7 +559,7 @@ class NombaWebhookSecurityTest extends TestCase
 
         $this->send($this->evt('payout_failed', $txn))->assertStatus(200);
 
-        $this->assertSame('failed', $this->status($txn));
+        $this->assertSame('failed', $this->txStatus($txn));
         $this->assertBalance('500.00', $wallet, 'Nomba: refund only on payout_refund');
         $this->assertSame(0, TransactionLog::where('service_type', 'payout_refund')->count());
     }
@@ -573,7 +573,7 @@ class NombaWebhookSecurityTest extends TestCase
         $this->send($this->evt('payout_failed', $txn))->assertStatus(200);
         $this->send($this->evt('payout_refund', $txn))->assertStatus(200);
 
-        $this->assertSame('refunded', $this->status($txn));
+        $this->assertSame('refunded', $this->txStatus($txn));
         $this->assertBalance('600.00', $wallet, 'refund must be credited once, not twice');
     }
 
@@ -583,11 +583,11 @@ class NombaWebhookSecurityTest extends TestCase
         $txn = $this->payoutTxn($user, $wallet);
 
         $this->send($this->evt('payout_success', $txn))->assertStatus(200);
-        $this->assertSame('successful', $this->status($txn));
+        $this->assertSame('successful', $this->txStatus($txn));
         $this->assertBalance('500.00', $wallet);
 
         $this->send($this->evt('payout_refund', $txn))->assertStatus(200);
-        $this->assertSame('refunded', $this->status($txn));
+        $this->assertSame('refunded', $this->txStatus($txn));
         $this->assertBalance('600.00', $wallet);
     }
 
@@ -602,7 +602,7 @@ class NombaWebhookSecurityTest extends TestCase
         $late = $this->evt('payout_success', $txn);
         $this->send($late)->assertStatus(200)->assertSee('stale_ignored');
 
-        $this->assertSame('refunded', $this->status($txn));
+        $this->assertSame('refunded', $this->txStatus($txn));
         $this->assertBalance('600.00', $wallet);
     }
 
@@ -614,7 +614,7 @@ class NombaWebhookSecurityTest extends TestCase
         $this->send($this->evt('payout_success', $txn))->assertStatus(200);
         $this->send($this->evt('payout_failed', $txn))->assertStatus(200)->assertSee('stale_ignored');
 
-        $this->assertSame('successful', $this->status($txn));
+        $this->assertSame('successful', $this->txStatus($txn));
         $this->assertBalance('500.00', $wallet);
     }
 
@@ -626,7 +626,7 @@ class NombaWebhookSecurityTest extends TestCase
         $this->send($this->evt('payout_failed', $txn))->assertStatus(200);
         $this->send($this->evt('payout_success', $txn))->assertStatus(200);
 
-        $this->assertSame('successful', $this->status($txn));
+        $this->assertSame('successful', $this->txStatus($txn));
         $this->assertBalance('500.00', $wallet);
     }
 
@@ -692,7 +692,7 @@ class NombaWebhookSecurityTest extends TestCase
 
         $this->send($this->evt('payment_failed', $txn))->assertStatus(200);
 
-        $this->assertSame('failed', $this->status($txn));
+        $this->assertSame('failed', $this->txStatus($txn));
         $this->assertBalance('1000.00', $wallet);
     }
 
@@ -704,7 +704,7 @@ class NombaWebhookSecurityTest extends TestCase
         $this->send($this->evt('payment_failed', $txn))->assertStatus(200);
         $this->send($this->evt('payment_success', $txn))->assertStatus(200);
 
-        $this->assertSame('successful', $this->status($txn));
+        $this->assertSame('successful', $this->txStatus($txn));
         $this->assertBalance('1100.00', $wallet);
     }
 
@@ -716,7 +716,7 @@ class NombaWebhookSecurityTest extends TestCase
         $this->send($this->evt('payment_success', $txn))->assertStatus(200);
         $this->send($this->evt('payment_failed', $txn))->assertStatus(200)->assertSee('stale_ignored');
 
-        $this->assertSame('successful', $this->status($txn));
+        $this->assertSame('successful', $this->txStatus($txn));
         $this->assertBalance('1100.00', $wallet);
     }
 
@@ -732,7 +732,7 @@ class NombaWebhookSecurityTest extends TestCase
         $this->send($reversal)->assertStatus(200);
         $this->send($reversal)->assertStatus(200)->assertSee('duplicate_ignored');
 
-        $this->assertSame('reversed', $this->status($txn));
+        $this->assertSame('reversed', $this->txStatus($txn));
         $this->assertBalance('1000.00', $wallet);
 
         $row = TransactionLog::where('service_type', 'payment_reversal')->firstOrFail();
@@ -752,7 +752,7 @@ class NombaWebhookSecurityTest extends TestCase
         $reversal = $this->evt('payment_reversal', $txn);
         $this->send($reversal)->assertStatus(200); // 200: no endless provider retries
 
-        $this->assertSame('successful', $this->status($txn), 'must stay successful until a human decides');
+        $this->assertSame('successful', $this->txStatus($txn), 'must stay successful until a human decides');
         $this->assertBalance('20.00', $wallet);
         $this->assertSame('needs_review', $this->inbox($reversal)->status);
 
@@ -779,7 +779,7 @@ class NombaWebhookSecurityTest extends TestCase
         $txn = $this->localTxn($user, $wallet);
 
         $this->send($this->evt('payment_reversal', $txn))->assertStatus(200);
-        $this->assertSame('reversed', $this->status($txn));
+        $this->assertSame('reversed', $this->txStatus($txn));
         $this->assertBalance('1000.00', $wallet);
 
         $this->send($this->evt('payment_success', $txn))->assertStatus(200)->assertSee('stale_ignored');
@@ -902,7 +902,7 @@ class NombaWebhookSecurityTest extends TestCase
         $result = $this->controller()->replayEvent((int)$this->inbox($p)->id);
 
         $this->assertSame(200, $result['http']);
-        $this->assertSame('successful', $this->status($txn));
+        $this->assertSame('successful', $this->txStatus($txn));
         $this->assertSame('processed', $this->inbox($p)->status);
     }
 
@@ -931,7 +931,7 @@ class NombaWebhookSecurityTest extends TestCase
         $p = $this->evt('payment_success', $txn);
         $this->send($p)->assertStatus(503);
 
-        $this->assertSame('pending', $this->status($txn), 'must never be marked paid without crediting');
+        $this->assertSame('pending', $this->txStatus($txn), 'must never be marked paid without crediting');
         $this->assertSame(0, NombaTransaction::count());
         $this->assertSame('failed', $this->inbox($p)->status, 'the failure itself must survive the rollback');
     }
@@ -968,7 +968,7 @@ class NombaWebhookSecurityTest extends TestCase
 
         $this->assertSame(1, $this->controller()->reprocessStuck());
         $this->assertSame('processed', $this->inbox($p)->status);
-        $this->assertSame('successful', $this->status($txn));
+        $this->assertSame('successful', $this->txStatus($txn));
     }
 
     public function test_reprocess_stuck_skips_events_that_are_not_due_yet(): void

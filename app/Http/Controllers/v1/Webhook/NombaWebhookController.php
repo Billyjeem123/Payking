@@ -8,8 +8,6 @@ use App\Helpers\Utility;
 use App\Http\Controllers\Controller;
 use App\Models\NombaTransaction;
 use App\Models\PlatformFee;
-use App\Models\Referral;
-use App\Models\ReferralReward;
 use App\Models\Settings;
 use App\Models\TransactionFee;
 use App\Models\TransactionLog;

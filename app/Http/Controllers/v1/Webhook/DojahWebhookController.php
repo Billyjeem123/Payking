@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\v1\Webhook;
 
-use App\Events\KoraPayAccountCreation;
 use App\Events\UserVerifiedForNomba;
 use App\Helpers\KycLogger;
 use App\Helpers\Utility;
@@ -18,9 +17,7 @@ use App\Notifications\TierOneUpgradeNotification;
 use App\Notifications\TierThreeUpgradeNotifcation;
 use App\Notifications\TierTwoUpgradeNotifcation;
 use App\Services\ImageUrlConverter;
-use App\Services\NinePSBKYCVerificationService;
 use App\Services\PaymentPayloadBuilder;
-use App\Services\PaystackService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;

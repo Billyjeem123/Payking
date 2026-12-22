@@ -10,8 +10,6 @@ class GiftCardVendingService
 {
     private const GIFTCARD_SERVICES = [
         'manual'      => GiftCardService::class,
-        'sugo_africa' => SogoAfricaGiftCardService::class,
-        'reloadly'    => ReloadlyService::class,
     ];
 
     /**

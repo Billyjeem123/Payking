@@ -145,7 +145,7 @@
                                         <div class="mb-4">
                                             <label for="test_message" class="form-label fw-bold text-dark">Message</label>
                                             <input type="text" name="message" id="test_message" class="form-control"
-                                                   value="{{ old('message', 'Push notifications are live on ReonCash!') }}">
+                                                   value="{{ old('message', 'Push notifications are live on PayKing!') }}">
                                         </div>
 
                                         <div class="d-grid">

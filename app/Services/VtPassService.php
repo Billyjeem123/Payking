@@ -304,7 +304,7 @@ class VtPassService {
 
     public static function requeryTransaction(string $request_id): array
     {
-        $url = env('VTPASS_BASE_URL', 'https://vtpass.com/api/') . 'requery';
+        $url = rtrim((string) config('services.vtpass.base_url', 'https://vtpass.com/api/'), '/') . '/requery';
 
         $data = ['request_id' => $request_id];
         $response = self::sendApiRequest($url, $data, 'POST');
@@ -1048,7 +1048,7 @@ class VtPassService {
 
             $headers = [
                 'Content-Type'  => 'application/json',
-                'Authorization' => 'Basic ' . base64_encode(env('VTPASS_USERNAME') . ':' . env('VTPASS_PASSWORD')),
+                'Authorization' => 'Basic ' . base64_encode(config('services.vtpass.username') . ':' . config('services.vtpass.password')),
             ];
 
             $options = ['headers' => $headers];

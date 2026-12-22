@@ -71,8 +71,8 @@ class RouteServiceProvider extends ServiceProvider
     protected function resolveAdminDomain(): ?string
     {
         return match (app()->environment()) {
-            'local' => 'admin.test',
-            'staging', 'production' => env('ADMIN_DOMAIN', null),
+            'local' => config('app.admin_domain', 'admin.payking.test'),
+            'staging', 'production' => config('app.admin_domain'),
             default => null,
         };
     }

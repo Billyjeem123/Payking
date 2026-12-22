@@ -5,13 +5,11 @@ namespace App\Http\Controllers\v1\Crypto;
 use App\Helpers\Utility;
 use App\Helpers\Web3Logger;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\GetWithdrawalFeeRequest;
 use App\Http\Requests\GlobalRequest;
 use App\Http\Requests\SellCryptoRequest;
 use App\Http\Resources\CryptoTransactionResource;
 use App\Models\CryptoTransaction;
 use App\Services\CryptoService;
-use App\Services\QuidaxService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -22,15 +20,11 @@ use Throwable;
 class CryptoController extends Controller
 {
     private CryptoService $service;
-    public  $tracker;
-    public $quidaxService;
+    public $tracker;
 
-    public function __construct(CryptoService $service, QuidaxService $quidaxService){
-
+    public function __construct(CryptoService $service)
+    {
         $this->service = $service;
-        $this->quidaxService = $quidaxService;
-
-
     }
     public function allProviders($id = null): JsonResponse
     {

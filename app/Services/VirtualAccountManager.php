@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Helpers\AccountManagerLogger;
 use App\Jobs\CreateNombaAccountJob;
-use App\Models\PaystackCustomer;
 use App\Models\User;
 
 class VirtualAccountManager
@@ -102,16 +101,9 @@ class VirtualAccountManager
     private function createVirtualAccountForUser($user, string $provider): void
     {
         switch ($provider) {
-            case 'paystack':
-                $this->createPaystackAccountNumber($user);
-                break;
-
             case 'nomba':
-//                $this->createNombaAccountNumber($user);
                 CreateNombaAccountJob::dispatch($user);
                 break;
-
-
 
             default:
                 throw new \Exception("Unsupported provider: {$provider}");

@@ -18,7 +18,7 @@ return [
 
 
 
-    'name' => env('APP_NAME', 'Laravel'),
+    'name' => env('APP_NAME', 'PayKing'),
 
     /*
     |--------------------------------------------------------------------------
@@ -60,8 +60,8 @@ return [
     'url' => env('APP_URL', 'http://localhost'),
 
     'asset_url' => env('ASSET_URL', '/'),
-    'admin_domain' => env('ADMIN_DOMAIN', 'admin.test'),
-    'api_domain' => env('API_DOMAIN', 'bilpay.test'),
+    'admin_domain' => env('ADMIN_DOMAIN', 'admin.payking.test'),
+    'api_domain' => env('API_DOMAIN', 'api.payking.test'),
 
     /*
     |--------------------------------------------------------------------------
@@ -197,7 +197,6 @@ return [
          */
         App\Providers\AppServiceProvider::class,
         App\Providers\AuthServiceProvider::class,
-        App\Providers\AIServiceProvider::class,
         // App\Providers\BroadcastServiceProvider::class,
         App\Providers\EventServiceProvider::class,
         App\Providers\RouteServiceProvider::class,

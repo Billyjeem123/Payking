@@ -5,7 +5,6 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Symfony\Component\HttpFoundation\Response;
 
 class AdminAuthentication
 {
@@ -16,16 +15,28 @@ class AdminAuthentication
      */
     public function handle(Request $request, Closure $next)
     {
-        $user = Auth::guard('admin')->user();
+        $admin = Auth::guard('admin')->user();
 
-        if (!$user) {
+        if (!$admin) {
             if ($request->expectsJson()) {
                 return response()->json(['message' => 'Unauthorized'], 401);
             }
             return redirect()->route('admin.login');
         }
 
+        if (isset($admin->is_active) && !$admin->is_active) {
+            Auth::guard('admin')->logout();
+            if ($request->hasSession()) {
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Admin account is deactivated.'], 403);
+            }
+            return redirect()->route('admin.login')->with('error', 'Your admin account has been deactivated.');
+        }
+
         return $next($request);
     }
-
 }

@@ -12,23 +12,12 @@ class VerifyCsrfToken extends Middleware
      * @var array<int, string>
      */
     protected $except = [
-        'api/webhook/verify-bills',
-        'api/webhook/paystack',
-        'api/payment/paystack-callback',
         'admin/login',
-        'api/3d',
+        'api/webhook/verify-vtu-bills',
         'api/webhook/kyc',
-        'api/betting/verify-transaction',
-        'api/webhook/redbiller',
         'api/webhook/nomba',
-        'api/payment/nomba-callback',
-        'api/webhook/virtual-card',
-        'api/webhook/esim',
         'api/webhook/safehaven',
-        'api/webhook/9psb',
-        'api/webhook/quidax',
-        'api/webhook/korapay'
+        'api/webhook/sogo',
+        'api/webhook/breet',
     ];
 }
-
-

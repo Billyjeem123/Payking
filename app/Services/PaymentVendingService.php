@@ -3,14 +3,8 @@
 namespace App\Services;
 
 
-use App\Http\Controllers\v1\Payment\KoraPayController;
-use App\Http\Controllers\v1\Payment\KoraPayTransferController;
-use App\Http\Controllers\v1\Payment\NinePaymentController;
-use App\Http\Controllers\v1\Payment\NinePsbTransferController;
 use App\Http\Controllers\v1\Payment\NombaController;
 use App\Http\Controllers\v1\Payment\NombaTransferController;
-use App\Http\Controllers\v1\Payment\PaystackController;
-use App\Http\Controllers\v1\Payment\PaystackTransferController;
 use App\Http\Controllers\v1\Payment\SafeHavenController;
 use App\Http\Controllers\v1\Payment\SafeHavenTransferController;
 use App\Models\Settings;
@@ -25,9 +19,8 @@ class PaymentVendingService
      * Map of provider key => vending controller class (not instantiated here).
      */
     private const VENDING_SERVICES = [
-        'paystack'  => PaystackController::class,
         'nomba'     => NombaController::class,
-        'korapay'   => KoraPayController::class,
+        'safehaven' => SafeHavenController::class,
     ];
 
     /**
@@ -35,8 +28,7 @@ class PaymentVendingService
      */
     private const TRANSFER_SERVICES = [
         'nomba'     => NombaTransferController::class,
-        'korapay'   => KorapayTransferController::class,
-        'paystack'  => PaystackTransferController::class,
+        'safehaven' => SafeHavenTransferController::class,
     ];
 
     public function __construct()

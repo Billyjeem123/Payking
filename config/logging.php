@@ -6,49 +6,12 @@ use Monolog\Handler\SyslogUdpHandler;
 
 return [
 
-    /*
-    |--------------------------------------------------------------------------
-    | Default Log Channel
-    |--------------------------------------------------------------------------
-    |
-    | This option defines the default log channel that gets used when writing
-    | messages to the logs. The name specified in this option should match
-    | one of the channels defined in the "channels" configuration array.
-    |
-    */
-
     'default' => env('LOG_CHANNEL', 'stack'),
-
-    /*
-    |--------------------------------------------------------------------------
-    | Deprecations Log Channel
-    |--------------------------------------------------------------------------
-    |
-    | This option controls the log channel that should be used to log warnings
-    | regarding deprecated PHP and library features. This allows you to get
-    | your application ready for upcoming major versions of dependencies.
-    |
-    */
 
     'deprecations' => [
         'channel' => env('LOG_DEPRECATIONS_CHANNEL', 'null'),
         'trace' => false,
     ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | Log Channels
-    |--------------------------------------------------------------------------
-    |
-    | Here you may configure the log channels for your application. Out of
-    | the box, Laravel uses the Monolog PHP logging library. This gives
-    | you a variety of powerful log handlers / formatters to utilize.
-    |
-    | Available Drivers: "single", "daily", "slack", "syslog",
-    |                    "errorlog", "monolog",
-    |                    "custom", "stack"
-    |
-    */
 
     'channels' => [
         'stack' => [
@@ -73,7 +36,7 @@ return [
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),
-            'username' => 'Laravel Log',
+            'username' => 'PayKing Log',
             'emoji' => ':boom:',
             'level' => env('LOG_LEVEL', 'critical'),
         ],
@@ -139,19 +102,6 @@ return [
             'days' => 30,
         ],
 
-        'redbiller' => [
-            'driver' => 'daily',
-            'path' => storage_path('logs/redbiller.log'),
-            'level' => 'info'
-        ],
-
-        'ai' => [
-            'driver' => 'daily',
-            'path' => storage_path('logs/ai.log'),
-            'level' => 'info',
-            'days' => 30,
-        ],
-
         'kyc' => [
             'driver' => 'daily',
             'path' => storage_path('logs/kyc.log'),
@@ -162,42 +112,7 @@ return [
         'account_manager' => [
             'driver' => 'daily',
             'path' => storage_path('logs/account.log'),
-            'level' => 'info'
-        ],
-
-        'virtual_cards' => [
-            'driver' => 'daily',
-            'path' => storage_path('logs/virtual.log'),
             'level' => 'info',
-            'days' => 30,
-        ],
-
-        'naira_card' => [
-            'driver' => 'daily',
-            'path' => storage_path('logs/naira-card.log'),
-            'level' => 'info',
-            'days' => 30,
-        ],
-
-        'usdt' => [
-            'driver' => 'daily',
-            'path' => storage_path('logs/usdt.log'),
-            'level' => 'info',
-            'days' => 30,
-        ],
-
-        'flight' => [
-            'driver' => 'daily',
-            'path' => storage_path('logs/flight.log'),
-            'level' => 'info',
-            'days' => 30,
-        ],
-
-        'esim' => [
-            'driver' => 'daily',
-            'path' => storage_path('logs/esim.log'),
-            'level' => 'info',
-            'days' => 30,
         ],
 
         'web3Logger' => [
@@ -217,13 +132,6 @@ return [
         'giftcard' => [
             'driver' => 'daily',
             'path' => storage_path('logs/giftcards.log'),
-            'level' => 'info',
-            'days' => 30,
-        ],
-
-        'migration' => [
-            'driver' => 'daily',
-            'path' => storage_path('logs/migration.log'),
             'level' => 'info',
             'days' => 30,
         ],

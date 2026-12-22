@@ -33,6 +33,14 @@ class AdminWalletTransactionController extends Controller
 
     public function fund(AdminWalletRequest $request)
     {
+        $admin = auth('admin')->user();
+        if (!$admin || !$this->adminHasWalletFundPermission($admin)) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Forbidden: missing fund user wallet permission.'], 403);
+            }
+            abort(403, 'Unauthorized action.');
+        }
+
         $validated = $request->validated();
 
         try {
@@ -111,6 +119,32 @@ class AdminWalletTransactionController extends Controller
         if (!$limitOk) {
             throw new TransferException($limitMessage, 403);
         }
+    }
+
+    private function adminHasWalletFundPermission($admin): bool
+    {
+        if (in_array($admin->role ?? null, ['super-admin', 'super_admin'], true)) {
+            return true;
+        }
+
+        $rawPerms = $admin->getAttributes()['permissions'] ?? null;
+        $perms = is_string($rawPerms) ? (json_decode($rawPerms, true) ?: []) : (is_array($rawPerms) ? $rawPerms : []);
+
+        if (in_array('fund user wallet', $perms, true)) {
+            return true;
+        }
+
+        if ($admin->exists) {
+            if (method_exists($admin, 'hasRole') && $admin->hasRole('super-admin')) {
+                return true;
+            }
+
+            if (method_exists($admin, 'can') && $admin->can('fund user wallet')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     # Get user and their wallet

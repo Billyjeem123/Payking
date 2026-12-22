@@ -55,9 +55,9 @@
 
     const firebaseConfig = {
         apiKey: "AIzaSyDRjIPK9TDzJtFVF0hDrDwJyVcfMPMEZEs",
-        authDomain: "reoncash.firebaseapp.com",
-        projectId: "reoncash",
-        storageBucket: "reoncash.firebasestorage.app",
+        authDomain: "PayKing.firebaseapp.com",
+        projectId: "PayKing",
+        storageBucket: "PayKing.firebasestorage.app",
         messagingSenderId: "534983167769",
         appId: "1:534983167769:web:c13ec3689893339d39ff88",
         measurementId: "G-SH1R1NFWHK"

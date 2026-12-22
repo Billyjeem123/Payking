@@ -1,11 +1,11 @@
 {
-    "name": "laravel/laravel",
+    "name": "payking/payking",
     "type": "project",
-    "description": "The Laravel Framework.",
-    "keywords": ["framework", "laravel"],
+    "description": "PayKing — Digital Wallet, Bill Payments, Gift Card Sales, and Crypto-to-Cash Platform.",
+    "keywords": ["payking", "fintech", "laravel", "wallet", "bills", "giftcards", "crypto-to-cash"],
     "license": "MIT",
     "require": {
-        "php": "^8.1",
+        "php": "^8.4",
         "ext-bcmath": "*",
         "ext-curl": "*",
         "ext-zip": "*",
@@ -73,6 +73,9 @@
         "optimize-autoloader": false,
         "preferred-install": "dist",
         "sort-packages": true,
+        "platform": {
+            "php": "8.4.0"
+        },
         "allow-plugins": {
             "pestphp/pest-plugin": true
         }

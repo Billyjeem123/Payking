@@ -10,7 +10,7 @@
                     </div>
                     <h4 class="text-dark fw-bold mb-2">System Notice</h4>
                     <p class="text-muted mb-4">
-                        Welcome to the ReonCash fintech command center. Monitor liquidity, track payment rail performance, and manage user operations in real time.
+                        Welcome to the PayKing fintech command center. Monitor liquidity, track payment rail performance, and manage user operations in real time.
                     </p>
                     <button type="button" class="btn btn-primary px-4 rounded-3" data-bs-dismiss="modal">Got it</button>
                 </div>
@@ -28,7 +28,7 @@
                     <div class="row align-items-center mb-4">
                         <div class="col-md-6">
                             <div class="page-title-box">
-                                <h1 class="page-title text-dark fw-bold mb-1">ReonCash Admin Command Center</h1>
+                                <h1 class="page-title text-dark fw-bold mb-1">PayKing Admin Command Center</h1>
                                 <p class="text-muted mb-0 small">Real-time platform liquidity, user growth &amp; settlement operations</p>
                             </div>
                         </div>

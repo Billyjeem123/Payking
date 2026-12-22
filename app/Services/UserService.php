@@ -29,19 +29,11 @@ use Illuminate\Support\Str;
 
 class UserService
 {
+    protected NombaService $nombaService;
 
-    protected QuidaxService $quidaxService;
-    protected $services;
-    protected NombaService
-        $nombaService;
-    protected KoraPayService $korapay;
-
-    public function __construct(QuidaxService $quidaxService, NombaService $nombaService, KoraPayService $korapay)
+    public function __construct(NombaService $nombaService)
     {
-        $this->quidaxService = $quidaxService;
-        $this->services = ['SOL']; //'BTC', 'ETH',
         $this->nombaService = $nombaService;
-        $this->korapay = $korapay;
     }
 
     /**

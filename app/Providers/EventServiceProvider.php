@@ -7,7 +7,6 @@ use App\Listeners\AccountRegisteredListener;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
-use Illuminate\Support\Facades\Event;
 
 class EventServiceProvider extends ServiceProvider
 {
@@ -23,21 +22,8 @@ class EventServiceProvider extends ServiceProvider
         AccountRegistered::class => [
             AccountRegisteredListener::class,
         ],
-
-        \App\Events\ReferralRewardEarned::class => [
-            \App\Listeners\HandleReferralReward::class,
-        ],
-
-
         \App\Events\UserVerifiedForNomba::class => [
             \App\Listeners\CreateNombaVirtualAccount::class,
-        ],
-        \App\Events\QuidaxAddressRequested::class => [
-            \App\Listeners\RequestQuidaxBlockchainAddress::class,
-        ],
-
-        \App\Events\KoraPayAccountCreation::class => [
-            \App\Listeners\CreateKoraPayVirtualAccount::class,
         ],
     ];
 

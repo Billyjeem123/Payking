@@ -90,7 +90,7 @@
                                             {{ $user->cryptoSetting->bank_name }} · {{ $user->cryptoSetting->account_number }}
                                         </small>
                                     @else
-                                        <small class="text-muted">Credits ReonCash NGN Wallet directly</small>
+                                        <small class="text-muted">Credits PayKing NGN Wallet directly</small>
                                     @endif
                                 </div>
                             </div>
@@ -181,7 +181,7 @@
                                                 <div class="d-inline-flex gap-1 align-items-center">
                                                     @if($canSweep && $user->quidaxAccount)
                                                         <form method="POST" action="{{ route('crypto.users.wallets.sweep_fee', $user->id) }}"
-                                                              onsubmit="return confirm('Sweep {{ rtrim(rtrim($unswept, '0'), '.') ?: '0' }} {{ strtoupper($qw->currency) }} of accumulated ReonCash platform fees to your master wallet?');">
+                                                              onsubmit="return confirm('Sweep {{ rtrim(rtrim($unswept, '0'), '.') ?: '0' }} {{ strtoupper($qw->currency) }} of accumulated PayKing platform fees to your master wallet?');">
                                                             @csrf
                                                             <input type="hidden" name="currency" value="{{ $currencyKey }}">
                                                             <button type="submit" class="btn btn-sm {{ $meetsThresh ? 'btn-success' : 'btn-outline-secondary' }}">

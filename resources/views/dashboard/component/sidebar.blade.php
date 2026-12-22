@@ -211,18 +211,16 @@
                  4. FINANCIAL PRODUCTS
             ============================================================= -->
             @if($canAny([
-                'manage giftcards', 'view giftcard purchases', 'manage sell giftcards',
-                'manage crypto setup', 'view crypto transactions', 'manage crypto providers',
-                'manage virtual cards', 'manage naira cards',
-                'view all investments', 'view pending investments', 'manage investment plans', 'fund investment profit'
+                'manage sell giftcards',
+                'manage crypto setup', 'view crypto transactions'
             ]))
                 <li class="side-nav-title mt-2">Financial Products</li>
             @endif
 
-            <!-- Unified Gift Cards -->
-            @if($canAny(['manage giftcards', 'view giftcard purchases', 'manage sell giftcards']))
+            <!-- Gift Card Sales -->
+            @if($can('manage sell giftcards'))
                 @php
-                    $isGiftcardsUnified = request()->routeIs('admin.giftcards.*', 'admin.buy-gift-cards.*', 'gift-cards', 'gift-cards.*');
+                    $isGiftcardsUnified = request()->routeIs('gift-cards', 'gift-cards.*');
                 @endphp
                 <li class="side-nav-item">
                     <a data-bs-toggle="collapse" href="#sidebarGiftcards"
@@ -230,32 +228,14 @@
                        aria-expanded="{{ $isGiftcardsUnified ? 'true' : 'false' }}"
                        style="{{ $isGiftcardsUnified ? $activeParentStyle : '' }}">
                         <i class="uil-gift" style="{{ $isGiftcardsUnified ? $activeIconStyle : '' }}"></i>
-                        <span> Gift Cards </span>
+                        <span> Gift Card Sales </span>
                         <span class="menu-arrow" style="{{ $isGiftcardsUnified ? $activeIconStyle : '' }}"></span>
                     </a>
                     <div class="collapse {{ $isGiftcardsUnified ? 'show' : '' }}" id="sidebarGiftcards">
                         <ul class="side-nav-second-level pt-1">
-                            @if($can('manage giftcards'))
-                                <li><a href="{{ route('admin.giftcards.index') }}" style="{{ request()->routeIs('admin.giftcards.*') ? $activeLinkStyle : '' }}">Gift Card Catalog</a></li>
-                            @endif
-
-                            @if($can('view giftcard purchases'))
-                                <li>
-                                    <a href="{{ route('admin.buy-gift-cards.index') }}"
-                                       style="{{ request()->routeIs('admin.buy-gift-cards.index', 'admin.buy-gift-cards.data') ? $activeLinkStyle : '' }}">
-                                        Buy Orders (Purchases)
-                                    </a>
-                                </li>
-                            @endif
-
-                            @if($can('manage sell giftcards'))
-                                <li class="side-nav-title px-3 py-1 mt-1 text-uppercase text-muted" style="font-size: 10px; letter-spacing: 0.5px;">
-                                    Sell / Exchange
-                                </li>
-                                <li><a href="{{ route('gift-cards') }}" style="{{ request()->routeIs('gift-cards', 'gift-cards.show') ? $activeLinkStyle : '' }}">Sell Records</a></li>
-                                <li><a href="{{ route('gift-cards.listing') }}" style="{{ request()->routeIs('gift-cards.listing*') ? $activeLinkStyle : '' }}">Gift Card Types</a></li>
-                                <li><a href="{{ route('gift-cards.categories') }}" style="{{ request()->routeIs('gift-cards.categories*') ? $activeLinkStyle : '' }}">Categories</a></li>
-                            @endif
+                            <li><a href="{{ route('gift-cards') }}" style="{{ request()->routeIs('gift-cards', 'gift-cards.show') ? $activeLinkStyle : '' }}">Sell Records</a></li>
+                            <li><a href="{{ route('gift-cards.listing') }}" style="{{ request()->routeIs('gift-cards.listing*') ? $activeLinkStyle : '' }}">Gift Card Types</a></li>
+                            <li><a href="{{ route('gift-cards.categories') }}" style="{{ request()->routeIs('gift-cards.categories*') ? $activeLinkStyle : '' }}">Categories</a></li>
                         </ul>
                     </div>
                 </li>
@@ -299,279 +279,11 @@
                 </li>
             @endif
 
-            <!-- Quidax Crypto -->
-            @if($canAny(['view crypto transactions', 'manage crypto providers']))
-                @php
-                    $isQuidaxCryptoActive = request()->routeIs(
-                        'crypto.users.wallets*',
-                        'crypto.payout.transaction',
-                        'crypto.revenue',
-                        'crypto.swap.dasboard',
-                        'crypto.providers.*'
-                    );
-                @endphp
-                <li class="side-nav-item">
-                    <a data-bs-toggle="collapse" href="#sidebarQuidaxCrypto"
-                       class="side-nav-link {{ $isQuidaxCryptoActive ? '' : 'collapsed' }}"
-                       aria-expanded="{{ $isQuidaxCryptoActive ? 'true' : 'false' }}"
-                       style="{{ $isQuidaxCryptoActive ? $activeParentStyle : '' }}">
-                        <i class="uil-bitcoin" style="{{ $isQuidaxCryptoActive ? $activeIconStyle : '' }}"></i>
-                        <span> Quidax Crypto </span>
-                        <span class="menu-arrow" style="{{ $isQuidaxCryptoActive ? $activeIconStyle : '' }}"></span>
-                    </a>
-                    <div class="collapse {{ $isQuidaxCryptoActive ? 'show' : '' }}" id="sidebarQuidaxCrypto">
-                        <ul class="side-nav-second-level pt-1">
-                            @if($can('view crypto transactions'))
-                                <li><a href="{{ route('crypto.users.wallets') }}" style="{{ request()->routeIs('crypto.users.wallets*') ? $activeLinkStyle : '' }}">Users &amp; Wallets</a></li>
-                                <li><a href="{{ route('crypto.payout.transaction') }}" style="{{ request()->routeIs('crypto.payout.transaction') ? $activeLinkStyle : '' }}">Inflows &amp; Outflows</a></li>
-                                <li><a href="{{ route('crypto.revenue') }}" style="{{ request()->routeIs('crypto.revenue') ? $activeLinkStyle : '' }}">Buy &amp; Sell Trades</a></li>
-                                <li><a href="{{ route('crypto.swap.dasboard') }}" style="{{ request()->routeIs('crypto.swap.dasboard') ? $activeLinkStyle : '' }}">Swap Transactions</a></li>
-                            @endif
-                            @if($can('manage crypto providers'))
-                                <li><a href="{{ route('crypto.providers.add') }}" style="{{ request()->routeIs('crypto.providers.*') ? $activeLinkStyle : '' }}">Crypto Rates &amp; Fees</a></li>
-                            @endif
-                        </ul>
-                    </div>
-                </li>
-            @endif
-
-            <!-- Virtual & Naira Cards -->
-            @if($canAny(['manage virtual cards', 'manage naira cards']))
-                @php $isCardsActive = request()->routeIs('settings.*', 'all.virtual.users', 'virtual.deletion.request', 'naira-cards.*'); @endphp
-                <li class="side-nav-item">
-                    <a data-bs-toggle="collapse" href="#sidebarCards"
-                       class="side-nav-link {{ $isCardsActive ? '' : 'collapsed' }}"
-                       aria-expanded="{{ $isCardsActive ? 'true' : 'false' }}"
-                       style="{{ $isCardsActive ? $activeParentStyle : '' }}">
-                        <i class="uil-credit-card" style="{{ $isCardsActive ? $activeIconStyle : '' }}"></i>
-                        <span> Virtual & Naira Cards </span>
-                        <span class="menu-arrow" style="{{ $isCardsActive ? $activeIconStyle : '' }}"></span>
-                    </a>
-                    <div class="collapse {{ $isCardsActive ? 'show' : '' }}" id="sidebarCards">
-                        <ul class="side-nav-second-level pt-1">
-                            @if($can('manage virtual cards'))
-                                <li class="side-nav-title px-3 py-1 text-uppercase text-muted" style="font-size: 10px; letter-spacing: 0.5px;">
-                                    USD Virtual Cards
-                                </li>
-                                <li><a href="{{ route('settings.index') }}" style="{{ request()->routeIs('settings.*') ? $activeLinkStyle : '' }}">Virtual Card Config</a></li>
-                                <li><a href="{{ route('all.virtual.users') }}" style="{{ request()->routeIs('all.virtual.users') ? $activeLinkStyle : '' }}">Virtual Card Logs</a></li>
-                                <li><a href="{{ route('virtual.deletion.request') }}" style="{{ request()->routeIs('virtual.deletion.request') ? $activeLinkStyle : '' }}">Deletion Requests</a></li>
-                            @endif
-                            @if($can('manage naira cards'))
-                                <li class="dropdown-divider my-2 border-secondary opacity-25"></li>
-                                <li class="side-nav-title px-3 py-1 text-uppercase text-muted" style="font-size: 10px; letter-spacing: 0.5px;">
-                                    Naira Cards
-                                </li>
-                                <li><a href="{{ route('naira-cards.index') }}" style="{{ request()->routeIs('naira-cards.index', 'naira-cards.show') ? $activeLinkStyle : '' }}">All Naira Cards</a></li>
-                                <li><a href="{{ route('naira-cards.transactions') }}" style="{{ request()->routeIs('naira-cards.transactions') ? $activeLinkStyle : '' }}">Card Transactions</a></li>
-                                <li><a href="{{ route('naira-cards.settings') }}" style="{{ request()->routeIs('naira-cards.settings*') ? $activeLinkStyle : '' }}">Fees &amp; Platform Config</a></li>
-                            @endif
-                        </ul>
-                    </div>
-                </li>
-            @endif
-
-            <!-- Investment Plans -->
-            @if($canAny(['view all investments', 'view pending investments', 'manage investment plans', 'fund investment profit']))
-                @php $isInvestmentActive = request()->routeIs('admin.investments.*', 'admin.investment-plans.*', 'all.investments', 'pending.investments', 'active.investments', 'matured.investments', 'due.investments', 'cancelled.investments', 'admin.users.portfolios.*'); @endphp
-                <li class="side-nav-item">
-                    <a data-bs-toggle="collapse" href="#sidebarInvestments"
-                       class="side-nav-link {{ $isInvestmentActive ? '' : 'collapsed' }}"
-                       aria-expanded="{{ $isInvestmentActive ? 'true' : 'false' }}"
-                       style="{{ $isInvestmentActive ? $activeParentStyle : '' }}">
-                        <i class="uil-chart-growth" style="{{ $isInvestmentActive ? $activeIconStyle : '' }}"></i>
-                        <span> Investments </span>
-                        <span class="menu-arrow" style="{{ $isInvestmentActive ? $activeIconStyle : '' }}"></span>
-                    </a>
-                    <div class="collapse {{ $isInvestmentActive ? 'show' : '' }}" id="sidebarInvestments">
-                        <ul class="side-nav-second-level pt-1">
-                            @if($can('view all investments'))
-                                <li><a href="{{ route('admin.investments.dashboard') }}" style="{{ request()->routeIs('admin.investments.dashboard') ? $activeLinkStyle : '' }}">Overview</a></li>
-                            @endif
-                            @if($can('manage investment plans'))
-                                <li><a href="{{ route('admin.investment-plans.index') }}" style="{{ request()->routeIs('admin.investment-plans.*') ? $activeLinkStyle : '' }}">Investment Plans</a></li>
-                            @endif
-                            @if($can('view all investments'))
-                                <li><a href="{{ route('all.investments') }}" style="{{ request()->routeIs('all.investments') ? $activeLinkStyle : '' }}">All Investments</a></li>
-                            @endif
-                            @if($can('view pending investments'))
-                                <li><a href="{{ route('pending.investments') }}" style="{{ request()->routeIs('pending.investments') ? $activeLinkStyle : '' }}">Pending Approvals</a></li>
-                            @endif
-                            @if($can('view all investments'))
-                                <li><a href="{{ route('active.investments') }}" style="{{ request()->routeIs('active.investments') ? $activeLinkStyle : '' }}">Active Portfolios</a></li>
-                                <li><a href="{{ route('due.investments') }}" style="{{ request()->routeIs('due.investments') ? $activeLinkStyle : '' }}">Due Investments</a></li>
-                                <li><a href="{{ route('matured.investments') }}" style="{{ request()->routeIs('matured.investments') ? $activeLinkStyle : '' }}">Matured / Completed</a></li>
-                                <li><a href="{{ route('cancelled.investments') }}" style="{{ request()->routeIs('cancelled.investments') ? $activeLinkStyle : '' }}">Cancelled</a></li>
-                                <li><a href="{{ route('admin.users.portfolios.index') }}" style="{{ request()->routeIs('admin.users.portfolios.*') ? $activeLinkStyle : '' }}">User Portfolios</a></li>
-                            @endif
-                            @if($can('fund investment profit'))
-                                <li><a href="{{ route('admin.investments.fund-profit-form') }}" style="{{ request()->routeIs('admin.investments.fund-profit-form') ? $activeLinkStyle : '' }}">Fund User Profit</a></li>
-                            @endif
-                        </ul>
-                    </div>
-                </li>
-            @endif
-
             <!-- ============================================================
-                 5. TRAVEL & IMMIGRATION
+                 5. SUPPORT & ENGAGEMENT
             ============================================================= -->
-            @if($canAny([
-                'manage visa applications', 'manage visa settings',
-                'manage passport applications', 'manage passport settings', 'view passport profitability',
-                'manage eligibility', 'manage eligibility settings'
-            ]))
-                <li class="side-nav-title mt-2">Travel & Immigration</li>
-            @endif
-
-            <!-- Visa Services -->
-            @if($canAny(['manage visa applications', 'manage visa settings']))
-                @php $isVisaActive = request()->routeIs('admin.visa.*'); @endphp
-                <li class="side-nav-item">
-                    <a data-bs-toggle="collapse" href="#sidebarVisa"
-                       class="side-nav-link {{ $isVisaActive ? '' : 'collapsed' }}"
-                       aria-expanded="{{ $isVisaActive ? 'true' : 'false' }}"
-                       style="{{ $isVisaActive ? $activeParentStyle : '' }}">
-                        <i class="uil-plane-fly" style="{{ $isVisaActive ? $activeIconStyle : '' }}"></i>
-                        <span> Visa Services </span>
-                        <span class="menu-arrow" style="{{ $isVisaActive ? $activeIconStyle : '' }}"></span>
-                    </a>
-                    <div class="collapse {{ $isVisaActive ? 'show' : '' }}" id="sidebarVisa">
-                        <ul class="side-nav-second-level pt-1">
-                            @if($can('manage visa applications'))
-                                <li><a href="{{ route('admin.visa.all') }}" style="{{ request()->routeIs('admin.visa.all') ? $activeLinkStyle : '' }}">All Applications</a></li>
-                                <li><a href="{{ route('admin.visa.pending') }}" style="{{ request()->routeIs('admin.visa.pending') ? $activeLinkStyle : '' }}">Pending Review</a></li>
-                                <li><a href="{{ route('admin.visa.action_required') }}" style="{{ request()->routeIs('admin.visa.action_required') ? $activeLinkStyle : '' }}">Action Required</a></li>
-                                <li><a href="{{ route('admin.visa.approved') }}" style="{{ request()->routeIs('admin.visa.approved') ? $activeLinkStyle : '' }}">Approved Visas</a></li>
-                            @endif
-                            @if($can('manage visa settings'))
-                                <li><a href="{{ route('admin.visa.types') }}" style="{{ request()->routeIs('admin.visa.types*') ? $activeLinkStyle : '' }}">Visa Types & Pricing</a></li>
-                            @endif
-                        </ul>
-                    </div>
-                </li>
-            @endif
-
-            <!-- Passport Services -->
-            @if($canAny(['manage passport applications', 'manage passport settings', 'view passport profitability']))
-                @php $isPassportActive = request()->routeIs('admin.passport.*'); @endphp
-                <li class="side-nav-item">
-                    <a data-bs-toggle="collapse" href="#sidebarPassport"
-                       class="side-nav-link {{ $isPassportActive ? '' : 'collapsed' }}"
-                       aria-expanded="{{ $isPassportActive ? 'true' : 'false' }}"
-                       style="{{ $isPassportActive ? $activeParentStyle : '' }}">
-                        <i class="uil-postcard" style="{{ $isPassportActive ? $activeIconStyle : '' }}"></i>
-                        <span> Passport Services </span>
-                        <span class="menu-arrow" style="{{ $isPassportActive ? $activeIconStyle : '' }}"></span>
-                    </a>
-                    <div class="collapse {{ $isPassportActive ? 'show' : '' }}" id="sidebarPassport">
-                        <ul class="side-nav-second-level pt-1">
-                            @if($can('manage passport applications'))
-                                <li><a href="{{ route('admin.passport.all') }}" style="{{ request()->routeIs('admin.passport.all') ? $activeLinkStyle : '' }}">All Applications</a></li>
-                                <li><a href="{{ route('admin.passport.pending') }}" style="{{ request()->routeIs('admin.passport.pending') ? $activeLinkStyle : '' }}">Pending Review</a></li>
-                                <li><a href="{{ route('admin.passport.ongoing') }}" style="{{ request()->routeIs('admin.passport.ongoing') ? $activeLinkStyle : '' }}">Ongoing / Processing</a></li>
-                                <li><a href="{{ route('admin.passport.action_required') }}" style="{{ request()->routeIs('admin.passport.action_required') ? $activeLinkStyle : '' }}">Action Required</a></li>
-                                <li><a href="{{ route('admin.passport.approved') }}" style="{{ request()->routeIs('admin.passport.approved') ? $activeLinkStyle : '' }}">Approved Passports</a></li>
-                            @endif
-                            @if($can('manage passport settings'))
-                                <li><a href="{{ route('admin.passport.types') }}" style="{{ request()->routeIs('admin.passport.types*') ? $activeLinkStyle : '' }}">Passport Settings & Rates</a></li>
-                                <li><a href="{{ route('admin.passport.stages.index') }}" style="{{ request()->routeIs('admin.passport.stages*') ? $activeLinkStyle : '' }}">Processing Stages</a></li>
-                            @endif
-                            @if($can('view passport profitability'))
-                                <li><a href="{{ route('admin.passport.profitability') }}" style="{{ request()->routeIs('admin.passport.profitability*') ? $activeLinkStyle : '' }}">Profitability & Revenue</a></li>
-                            @endif
-                        </ul>
-                    </div>
-                </li>
-            @endif
-
-            <!-- Eligibility Checker -->
-            @if($canAny(['manage eligibility', 'manage eligibility settings']))
-                @php
-                    $isEligibilityActive         = request()->routeIs('admin.eligibility.*');
-                    $isCountriesActive           = request()->routeIs('admin.eligibility.countries', 'admin.eligibility.countries.*');
-                    $isManageEligibilityActive   = request()->routeIs('admin.eligibility.index', 'admin.eligibility.show');
-                    $isEligibilitySettingsActive = request()->routeIs('admin.eligibility.settings*');
-                @endphp
-                <li class="side-nav-item">
-                    <a data-bs-toggle="collapse" href="#sidebarEligibility"
-                       class="side-nav-link {{ $isEligibilityActive ? '' : 'collapsed' }}"
-                       aria-expanded="{{ $isEligibilityActive ? 'true' : 'false' }}"
-                       aria-controls="sidebarEligibility"
-                       style="{{ $isEligibilityActive ? $activeParentStyle : '' }}">
-                        <i class="uil-check-circle" style="{{ $isEligibilityActive ? $activeIconStyle : '' }}"></i>
-                        <span> Eligibility Checker </span>
-                        <span class="menu-arrow" style="{{ $isEligibilityActive ? $activeIconStyle : '' }}"></span>
-                    </a>
-                    <div class="collapse {{ $isEligibilityActive ? 'show' : '' }}" id="sidebarEligibility">
-                        <ul class="side-nav-second-level pt-1">
-                            @if($can('manage eligibility'))
-                                <li><a href="{{ route('admin.eligibility.countries') }}" style="{{ $isCountriesActive ? $activeLinkStyle : '' }}">Manage Countries</a></li>
-                                <li><a href="{{ route('admin.eligibility.index') }}" style="{{ $isManageEligibilityActive ? $activeLinkStyle : '' }}">Manage Eligibility</a></li>
-                            @endif
-                            @if($can('manage eligibility settings'))
-                                <li><a href="{{ route('admin.eligibility.settings') }}" style="{{ $isEligibilitySettingsActive ? $activeLinkStyle : '' }}">Eligibility Settings</a></li>
-                            @endif
-                        </ul>
-                    </div>
-                </li>
-            @endif
-
-            <!-- ============================================================
-                 6. SUPPORT & ENGAGEMENT
-            ============================================================= -->
-            @if($canAny(['manage action requests', 'build action requests', 'manage help center', 'manage help categories', 'send announcements', 'manage banners', 'view notifications', 'view rewards']))
+            @if($canAny(['send announcements', 'manage banners', 'view notifications']))
                 <li class="side-nav-title mt-2">Support & Engagement</li>
-            @endif
-
-            <!-- Global Dynamic Action Requests -->
-            @if($canAny(['manage action requests', 'build action requests']))
-                @php $isGlobalRequestsActive = request()->routeIs('admin.global-requests.*'); @endphp
-                <li class="side-nav-item">
-                    <a data-bs-toggle="collapse" href="#sidebarActionRequests"
-                       class="side-nav-link {{ $isGlobalRequestsActive ? '' : 'collapsed' }}"
-                       aria-expanded="{{ $isGlobalRequestsActive ? 'true' : 'false' }}"
-                       style="{{ $isGlobalRequestsActive ? $activeParentStyle : '' }}">
-                        <i class="uil-layer-group" style="{{ $isGlobalRequestsActive ? $activeIconStyle : '' }}"></i>
-                        <span> Action Requests </span>
-                        <span class="menu-arrow" style="{{ $isGlobalRequestsActive ? $activeIconStyle : '' }}"></span>
-                    </a>
-                    <div class="collapse {{ $isGlobalRequestsActive ? 'show' : '' }}" id="sidebarActionRequests">
-                        <ul class="side-nav-second-level pt-1">
-                            @if($can('manage action requests'))
-                                <li><a href="{{ route('admin.global-requests.index') }}" style="{{ request()->routeIs('admin.global-requests.index') ? $activeLinkStyle : '' }}">Manage Submissions</a></li>
-                            @endif
-                            @if($can('build action requests'))
-                                <li><a href="{{ route('admin.global-requests.builder') }}" style="{{ request()->routeIs('admin.global-requests.builder') ? $activeLinkStyle : '' }}">Action Request Builder</a></li>
-                            @endif
-                        </ul>
-                    </div>
-                </li>
-            @endif
-
-            <!-- Help Center -->
-            @if($canAny(['manage help center', 'manage help categories']))
-                @php $isHelpCenterActive = request()->routeIs('admin.help-center.*'); @endphp
-                <li class="side-nav-item">
-                    <a data-bs-toggle="collapse" href="#sidebarHelpCenter"
-                       class="side-nav-link {{ $isHelpCenterActive ? '' : 'collapsed' }}"
-                       aria-expanded="{{ $isHelpCenterActive ? 'true' : 'false' }}"
-                       style="{{ $isHelpCenterActive ? $activeParentStyle : '' }}">
-                        <i class="uil-book-open" style="{{ $isHelpCenterActive ? $activeIconStyle : '' }}"></i>
-                        <span> Help Center </span>
-                        <span class="menu-arrow" style="{{ $isHelpCenterActive ? $activeIconStyle : '' }}"></span>
-                    </a>
-                    <div class="collapse {{ $isHelpCenterActive ? 'show' : '' }}" id="sidebarHelpCenter">
-                        <ul class="side-nav-second-level pt-1">
-                            @if($can('manage help center'))
-                                <li><a href="{{ route('admin.help-center.articles.index') }}" style="{{ request()->routeIs('admin.help-center.articles.*') ? $activeLinkStyle : '' }}">Manage Articles</a></li>
-                                <li><a href="{{ route('admin.help-center.support-team.index') }}" style="{{ request()->routeIs('admin.help-center.support-team.*') ? $activeLinkStyle : '' }}">Manage Support</a></li>
-                            @endif
-                            @if($can('manage help categories'))
-                                <li><a href="{{ route('admin.help-center.categories.index') }}" style="{{ request()->routeIs('admin.help-center.categories.*') ? $activeLinkStyle : '' }}">Support Categories</a></li>
-                            @endif
-                        </ul>
-                    </div>
-                </li>
             @endif
 
             <!-- Communications -->
@@ -604,29 +316,8 @@
                 </li>
             @endif
 
-            <!-- Referrals & Rewards -->
-            @if($can('view rewards'))
-                @php $isRewardsActive = request()->routeIs('rewards.*'); @endphp
-                <li class="side-nav-item">
-                    <a data-bs-toggle="collapse" href="#sidebarRewards"
-                       class="side-nav-link {{ $isRewardsActive ? '' : 'collapsed' }}"
-                       aria-expanded="{{ $isRewardsActive ? 'true' : 'false' }}"
-                       style="{{ $isRewardsActive ? $activeParentStyle : '' }}">
-                        <i class="uil-award" style="{{ $isRewardsActive ? $activeIconStyle : '' }}"></i>
-                        <span> Referrals & Rewards </span>
-                        <span class="menu-arrow" style="{{ $isRewardsActive ? $activeIconStyle : '' }}"></span>
-                    </a>
-                    <div class="collapse {{ $isRewardsActive ? 'show' : '' }}" id="sidebarRewards">
-                        <ul class="side-nav-second-level pt-1">
-                            <li><a href="{{ route('rewards.index') }}" style="{{ request()->routeIs('rewards.index') ? $activeLinkStyle : '' }}">Dashboard</a></li>
-                            <li><a href="{{ route('rewards.transactions') }}" style="{{ request()->routeIs('rewards.transactions') ? $activeLinkStyle : '' }}">Reward Transactions</a></li>
-                        </ul>
-                    </div>
-                </li>
-            @endif
-
             <!-- ============================================================
-                 7. SYSTEM & SECURITY
+                 6. SYSTEM & SECURITY
             ============================================================= -->
             @if($canAny(['manage user roles', 'manage permissions', 'manage service providers', 'view webhook events', 'manage settings']))
                 <li class="side-nav-title mt-2">System & Security</li>
@@ -695,9 +386,9 @@
             @if($can('manage settings'))
                 @php
                     $isSettingsActive = request()->routeIs(
-                        'user.settings', 'transaction.fee', 'delivery.fee', 'dollar_rate',
+                        'user.settings', 'transaction.fee', 'dollar_rate',
                         'configure-payment', 'set_preferred_provider', 'set_payment_services',
-                        'tier_settings', 'admin.bridge.settings', 'admin.fx.rates'
+                        'tier_settings'
                     );
                 @endphp
                 <li class="side-nav-item">
@@ -712,8 +403,6 @@
                     <div class="collapse {{ $isSettingsActive ? 'show' : '' }}" id="sidebarSettings">
                         <ul class="side-nav-second-level pt-1">
                             <li><a href="{{ route('user.settings') }}" style="{{ request()->routeIs('user.settings') ? $activeLinkStyle : '' }}">General Settings</a></li>
-                            <li><a href="{{ route('admin.bridge.settings') }}" style="{{ request()->routeIs('admin.bridge.settings') ? $activeLinkStyle : '' }}">Bridge Settings</a></li>
-                            <li><a href="{{ route('admin.fx.rates') }}" style="{{ request()->routeIs('admin.fx.rates') ? $activeLinkStyle : '' }}">Exchange Rates</a></li>
                             <li><a href="{{ route('transaction.fee') }}" style="{{ request()->routeIs('transaction.fee') ? $activeLinkStyle : '' }}">Transaction Fees</a></li>
                             <li><a href="{{ route('dollar_rate') }}" style="{{ request()->routeIs('dollar_rate') ? $activeLinkStyle : '' }}">Currency Rates</a></li>
                             <li><a href="{{ route('set_preferred_provider') }}" style="{{ request()->routeIs('set_preferred_provider') ? $activeLinkStyle : '' }}">Preferred Provider</a></li>

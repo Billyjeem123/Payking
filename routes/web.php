@@ -18,12 +18,10 @@ Route::get('/password/change', [PasswordResetController::class, 'showResetForm']
 Route::post('/password/change', [PasswordResetController::class, 'resetPassword'])->name('change.password');
 Route::view('/notification', 'notification')->name('notification.view');
 
-require __DIR__.'/bridge-web.php';
-
-// routes/api.php
+// Health check
 Route::get('/', function () {
     return response()->json([
-        'version' => '<<??',
+        'app' => config('app.name', 'PayKing'),
         'status' => 'running'
     ]);
 });

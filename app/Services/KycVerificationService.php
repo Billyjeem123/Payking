@@ -22,7 +22,6 @@ class KycVerificationService
      */
     private const KYC_SERVICES = [
         'dojah' => DojahService::class,
-        'smileid' => SmileIdService::class,
     ];
 
     /**

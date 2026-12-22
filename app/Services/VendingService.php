@@ -28,8 +28,6 @@ class VendingService
      */
     private const VENDING_SERVICES = [
         'vtpass'      => VtPassService::class,
-        'reloadly'    => ReloadlyService::class,
-        '9psb'        => NinePSBBILLService::class,
         'safehaven'   => SafeHavenBillService::class,
         'sugo_africa' => SogoAfricaService::class,
     ];

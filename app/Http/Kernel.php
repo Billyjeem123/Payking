@@ -3,7 +3,6 @@
 namespace App\Http;
 
 use App\Http\Middleware\RestrictAccountTier;
-use App\Http\Middleware\VerifyQuidaxSignature;
 use Illuminate\Foundation\Http\Kernel as HttpKernel;
 
 class Kernel extends HttpKernel
@@ -68,8 +67,6 @@ class Kernel extends HttpKernel
         'tier' => RestrictAccountTier::class,
         'admin.auth' => \App\Http\Middleware\AdminAuthentication::class,
         'idempotency' => \App\Http\Middleware\EnsureIdempotency::class,
-        'verify.strowallet' => \App\Http\Middleware\VerifyStrowalletWebhook::class,
         'verified.account' => \App\Http\Middleware\EnsureAccountIsVerified::class,
-        'verify.quidax' => VerifyQuidaxSignature::class
     ];
 }

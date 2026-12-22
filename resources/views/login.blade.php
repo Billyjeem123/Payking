@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Admin Login – Reoncash Fintech Platform</title>
+    <title>Admin Login – PayKing Fintech Platform</title>
 
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <!-- Shortcut Icon updated if you save the logo as favicon.png -->
@@ -195,12 +195,12 @@
 <div class="login-container">
 
     <div class="text-center logo">
-        <!-- Replaced with the new Reoncash logo provided -->
-        <img src="https://res.cloudinary.com/shwoecbt/image/upload/v1795950822/images/1795950183_duxWi5VRv3.png" alt="Reoncash Fintech Platform">
+        <!-- Replaced with the new PayKing logo provided -->
+        <img src="https://res.cloudinary.com/shwoecbt/image/upload/v1795950822/images/1795950183_duxWi5VRv3.png" alt="PayKing Fintech Platform">
     </div>
 
     <h5 class="platform-title">
-        💳 Reoncash Admin Portal
+        💳 PayKing Admin Portal
     </h5>
 
     <div class="admin-badge">
@@ -213,7 +213,7 @@
                 <i class="fas fa-envelope me-1"></i> Email Address
             </label>
             <input type="email" class="form-control" id="email"
-                   placeholder="admin@reoncash.com" required>
+                   placeholder="admin@PayKing.com" required>
 
 
         </div>
@@ -236,7 +236,7 @@
     </form>
 
     <div class="login-footer">
-        Secure access to <strong>Reoncash</strong> | <a href="#">Forgot Password?</a>
+        Secure access to <strong>PayKing</strong> | <a href="#">Forgot Password?</a>
     </div>
 
 </div>
