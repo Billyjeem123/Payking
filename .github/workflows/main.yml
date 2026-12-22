@@ -85,7 +85,7 @@ jobs:
             echo "Using PHP binary: $PHP_BIN"
             "$PHP_BIN" -v
 
-            "$PHP_BIN" "$COMPOSER_BIN" install --no-dev --optimize-autoloader --no-interaction
+            "$PHP_BIN" "$COMPOSER_BIN" install --no-dev --optimize-autoloader --no-interaction --ignore-platform-req=ext-sodium
             "$PHP_BIN" artisan optimize:clear
 
             if [ "${{ env.MIGRATION_CHANGED }}" = "true" ]; then
