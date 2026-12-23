@@ -60,7 +60,7 @@ return [
     'url' => env('APP_URL', 'http://localhost'),
 
     'asset_url' => env('ASSET_URL', '/'),
-    'admin_domain' => env('ADMIN_DOMAIN', 'admin.payking.test'),
+    'admin_domain' => env('ADMIN_DOMAIN'),
     'api_domain' => env('API_DOMAIN', 'api.payking.test'),
 
     /*
@@ -199,6 +199,7 @@ return [
         App\Providers\AuthServiceProvider::class,
         // App\Providers\BroadcastServiceProvider::class,
         App\Providers\EventServiceProvider::class,
+        App\Providers\HorizonServiceProvider::class,
         App\Providers\RouteServiceProvider::class,
         App\Providers\ViewServiceProvider::class,
 
