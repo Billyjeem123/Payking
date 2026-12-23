@@ -8,20 +8,20 @@
                 <!-- Logo light -->
                 <a href="{{route('admin.home')}}" class="logo-light">
                             <span class="logo-lg">
-                                <img src="https://res.cloudinary.com/shwoecbt/image/upload/v1795950822/images/1795950183_duxWi5VRv3.png" alt="logo">
+                                <img src="https://assets.reon.cash/images/1798014061_UXlAtbUQWJ.png" alt="logo">
                             </span>
                     <span class="logo-sm">
-                                <img src="https://res.cloudinary.com/shwoecbt/image/upload/v1795950822/images/1795950183_duxWi5VRv3.png" alt="small logo">
+                                <img src="https://assets.reon.cash/images/1798014061_UXlAtbUQWJ.png" alt="small logo">
                             </span>
                 </a>
 
                 <!-- Logo Dark -->
                 <a href="{{route('admin.home')}}" class="logo-dark">
                             <span class="logo-lg">
-                                <img src="https://res.cloudinary.com/shwoecbt/image/upload/v1795950822/images/1795950183_duxWi5VRv3.png" alt="dark logo">
+                                <img src="https://assets.reon.cash/images/1798014061_UXlAtbUQWJ.png" alt="dark logo">
                             </span>
                     <span class="logo-sm">
-                                <img src="https://res.cloudinary.com/shwoecbt/image/upload/v1795950822/images/1795950183_duxWi5VRv3.png" alt="small logo">
+                                <img src="https://assets.reon.cash/images/1798014061_UXlAtbUQWJ.png" alt="small logo">
                             </span>
                 </a>
             </div>

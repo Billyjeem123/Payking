@@ -26,25 +26,26 @@
                     </div>
 
                     @php
-                        $preferredProvider = \App\Models\Settings::get('preferred_provider', 'paystack');
+                        $preferredProvider = \App\Models\Settings::get('preferred_provider', 'safehaven');
+                        $isAutoSweepEnabled = filter_var(\App\Models\Settings::get('should_sweep', false), FILTER_VALIDATE_BOOLEAN);
                     @endphp
 
                         <!-- Payment Gateway Status Cards -->
                     <div class="row mb-4">
-                        <!-- Paystack Card -->
+                        <!-- Safe Haven Card -->
                         <div class="col-md-6 mb-3 mb-md-0">
                             <div class="card border-0 shadow-sm">
                                 <div class="card-body">
                                     <div class="d-flex justify-content-between align-items-center">
                                         <div>
-                                            <h5 class="card-title text-primary mb-1">Paystack Gateway</h5>
-                                            <p class="text-muted mb-0">Online payments & transfers</p>
+                                            <h5 class="card-title text-primary mb-1">Safe Haven Gateway</h5>
+                                            <p class="text-muted mb-0">Virtual accounts & bank transfers</p>
                                         </div>
                                         <div class="form-check form-switch">
-                                            <input class="form-check-input" type="checkbox" id="paystackStatus" {{ $preferredProvider === 'paystack' ? 'checked' : '' }}>
-                                            <label class="form-check-label" for="paystackStatus">
-                                                <span class="badge {{ $preferredProvider === 'paystack' ? 'bg-success' : 'bg-secondary' }}">
-                                                    {{ $preferredProvider === 'paystack' ? 'Active' : 'Inactive' }}
+                                            <input class="form-check-input" type="checkbox" id="safehavenStatus" {{ $preferredProvider === 'safehaven' ? 'checked' : '' }}>
+                                            <label class="form-check-label" for="safehavenStatus">
+                                                <span class="badge {{ $preferredProvider === 'safehaven' ? 'bg-success' : 'bg-secondary' }}">
+                                                    {{ $preferredProvider === 'safehaven' ? 'Active' : 'Inactive' }}
                                                 </span>
                                             </label>
                                         </div>
@@ -75,6 +76,204 @@
                             </div>
                         </div>
                     </div>
+
+                    @if($preferredProvider === 'safehaven')
+                    <!-- SafeHaven Settlement & Fund Routing -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="card border-0 shadow-sm">
+                                <div class="card-header bg-light border-0">
+                                    <h4 class="card-title mb-1">
+                                        <i class="uil-refresh text-warning me-2"></i>SafeHaven Settlement &amp; Fund Routing
+                                    </h4>
+                                    <p class="text-muted mb-0">Decide whether user deposits automatically pool into one central SafeHaven account or remain inside individual user virtual sub-accounts.</p>
+                                </div>
+                                <div class="card-body">
+                                    <form action="{{ route('save.safehaven.sweep') }}" method="POST">
+                                        @csrf
+
+                                        <div class="row g-3 mb-4">
+                                            <div class="col-md-6">
+                                                <div class="border rounded p-3 h-100 {{ $isAutoSweepEnabled ? 'border-success bg-light' : 'bg-white' }}" id="guideCardEnabled">
+                                                    <div class="d-flex align-items-center mb-2">
+                                                        <span class="badge bg-success me-2">MODE 1: ON (1)</span>
+                                                        <strong class="text-dark">Centralized Auto-Sweep (Master Pool)</strong>
+                                                    </div>
+                                                    <ul class="small text-muted mb-0 ps-3">
+                                                        <li class="mb-1"><strong>Where money goes:</strong> Every user deposit is immediately swept by SafeHaven into your single <strong>Master Pool Account</strong>.</li>
+                                                        <li class="mb-1"><strong>Platform sweep job:</strong> Skipped (<code>skipped_auto_sweep</code>) because SafeHaven handles pooling automatically.</li>
+                                                        <li><strong>Admin wallet funding:</strong> Disabled on the platform while pooled settlement is active.</li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+
+                                            <div class="col-md-6">
+                                                <div class="border rounded p-3 h-100 {{ !$isAutoSweepEnabled ? 'border-warning bg-light' : 'bg-white' }}" id="guideCardDisabled">
+                                                    <div class="d-flex align-items-center mb-2">
+                                                        <span class="badge bg-secondary me-2">MODE 2: OFF (0)</span>
+                                                        <strong class="text-dark">Virtual Sub-Account Mode (Manual Sweep)</strong>
+                                                    </div>
+                                                    <ul class="small text-muted mb-0 ps-3">
+                                                        <li class="mb-1"><strong>Where money goes:</strong> Funds stay inside each user's individual SafeHaven virtual sub-account.</li>
+                                                        <li class="mb-1"><strong>Platform sweep job:</strong> Active—service fees and margins are swept automatically to your <strong>Revenue Account</strong>.</li>
+                                                        <li><strong>Inward transfer fees:</strong> Covered from your <strong>Fee Absorption Account</strong> so users receive 100% of their deposit.</li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="row align-items-center mb-4">
+                                            <div class="col-md-5 mb-3 mb-md-0">
+                                                <div class="form-check form-switch custom-switch">
+                                                    <input class="form-check-input" type="checkbox" role="switch" id="shouldSweepToggle" name="should_sweep" value="1" {{ $isAutoSweepEnabled ? 'checked' : '' }}>
+                                                    <label class="form-check-label fw-bold text-dark" for="shouldSweepToggle">
+                                                        Centralized Auto-Sweep
+                                                        <span id="sweepStateBadge" class="badge ms-1 {{ $isAutoSweepEnabled ? 'bg-success' : 'bg-secondary' }}">
+                                                            {{ $isAutoSweepEnabled ? 'ON (1)' : 'OFF (0)' }}
+                                                        </span>
+                                                    </label>
+                                                    <div class="form-text text-muted small mt-1">
+                                                        Switch <strong>ON</strong> to route all deposits into the Master Pool Account. Switch <strong>OFF</strong> to keep funds in user virtual sub-accounts.
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="col-md-7">
+                                                <div id="masterPoolContainer" class="{{ $isAutoSweepEnabled ? '' : 'd-none' }}">
+                                                    <label class="form-label small fw-bold text-dark">
+                                                        Master Pool Account Number <span class="text-danger">*</span>
+                                                    </label>
+                                                    <div class="input-group">
+                                                        <span class="input-group-text bg-light border-end-0"><i class="uil-university text-primary"></i></span>
+                                                        <input type="text"
+                                                               class="form-control bg-light"
+                                                               name="safehaven_sweep_account"
+                                                               id="masterPoolInput"
+                                                               placeholder="Enter 10-digit SafeHaven NUBAN (e.g., 1234567890)"
+                                                               maxlength="10"
+                                                               pattern="[0-9]{10}"
+                                                               value="{{ \App\Models\Settings::get('safehaven_sweep_account') }}"
+                                                               oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                                                               {{ $isAutoSweepEnabled ? 'required' : '' }}>
+                                                    </div>
+                                                    <div class="form-text text-info small mt-1">
+                                                        All inward customer deposits will settle directly into this central SafeHaven account.
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div id="independentRevenueSection" class="{{ $isAutoSweepEnabled ? 'd-none' : '' }}">
+                                            <hr class="border-light my-4">
+                                            <div class="row g-3">
+                                                <div class="col-md-6">
+                                                    <label class="form-label small fw-bold text-danger">
+                                                        SafeHaven Revenue / Platform Charges Account <span class="text-danger">*</span>
+                                                    </label>
+                                                    <div class="input-group">
+                                                        <span class="input-group-text bg-light border-end-0"><i class="uil-money-bill text-danger"></i></span>
+                                                        <input type="text"
+                                                               class="form-control bg-light"
+                                                               name="safehaven_revenue_account"
+                                                               id="revenueAccountInput"
+                                                               placeholder="Enter 10-digit NUBAN (e.g., 0987654321)"
+                                                               maxlength="10"
+                                                               pattern="[0-9]{10}"
+                                                               value="{{ \App\Models\Settings::get('safehaven_revenue_account') }}"
+                                                               oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                                                               {{ !$isAutoSweepEnabled ? 'required' : '' }}>
+                                                    </div>
+                                                    <div class="form-text text-muted small mt-1">
+                                                        Destination account where platform service charges and transaction commissions are swept from user virtual wallets.
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-md-6">
+                                                    <label class="form-label small fw-bold text-warning">
+                                                        Fee Absorption / Master Funding Account <span class="text-danger">*</span>
+                                                    </label>
+                                                    <div class="input-group">
+                                                        <span class="input-group-text bg-light border-end-0"><i class="uil-wallet text-warning"></i></span>
+                                                        <input type="text"
+                                                               class="form-control"
+                                                               name="safehaven_fee_absorption_account"
+                                                               id="feeAbsorptionInput"
+                                                               placeholder="Enter 10-digit NUBAN (e.g., 1234567890)"
+                                                               maxlength="10"
+                                                               pattern="[0-9]{10}"
+                                                               value="{{ \App\Models\Settings::get('safehaven_fee_absorption_account') }}"
+                                                               oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                                                               {{ !$isAutoSweepEnabled ? 'required' : '' }}>
+                                                    </div>
+                                                    <div class="form-text text-muted small mt-2">
+                                                        Covers SafeHaven inward transfer charges so users receive 100% of the exact amount they sent.
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <hr class="border-light my-4">
+                                        <div class="d-flex justify-content-end">
+                                            <button type="submit" class="btn btn-warning px-4 text-white fw-bold">
+                                                <i class="uil-save me-1"></i> Save Settlement Settings
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <script>
+                        document.addEventListener("DOMContentLoaded", function () {
+                            const toggleSwitch = document.getElementById('shouldSweepToggle');
+                            const stateBadge = document.getElementById('sweepStateBadge');
+                            const masterContainer = document.getElementById('masterPoolContainer');
+                            const revenueContainer = document.getElementById('independentRevenueSection');
+                            const guideCardEnabled = document.getElementById('guideCardEnabled');
+                            const guideCardDisabled = document.getElementById('guideCardDisabled');
+                            const masterInput = document.getElementById('masterPoolInput');
+                            const revenueInput = document.getElementById('revenueAccountInput');
+                            const absorptionInput = document.getElementById('feeAbsorptionInput');
+
+                            if (!toggleSwitch) return;
+
+                            function syncSweepFormState(isEnabled) {
+                                if (isEnabled) {
+                                    masterContainer.classList.remove('d-none');
+                                    revenueContainer.classList.add('d-none');
+                                    stateBadge.textContent = 'ON (1)';
+                                    stateBadge.classList.replace('bg-secondary', 'bg-success');
+                                    guideCardEnabled.classList.add('border-success', 'bg-light');
+                                    guideCardEnabled.classList.remove('bg-white');
+                                    guideCardDisabled.classList.remove('border-warning', 'bg-light');
+                                    guideCardDisabled.classList.add('bg-white');
+                                    masterInput.setAttribute('required', 'required');
+                                    if (revenueInput) revenueInput.removeAttribute('required');
+                                    if (absorptionInput) absorptionInput.removeAttribute('required');
+                                } else {
+                                    masterContainer.classList.add('d-none');
+                                    revenueContainer.classList.remove('d-none');
+                                    stateBadge.textContent = 'OFF (0)';
+                                    stateBadge.classList.replace('bg-success', 'bg-secondary');
+                                    guideCardDisabled.classList.add('border-warning', 'bg-light');
+                                    guideCardDisabled.classList.remove('bg-white');
+                                    guideCardEnabled.classList.remove('border-success', 'bg-light');
+                                    guideCardEnabled.classList.add('bg-white');
+                                    masterInput.removeAttribute('required');
+                                    if (revenueInput) revenueInput.setAttribute('required', 'required');
+                                    if (absorptionInput) absorptionInput.setAttribute('required', 'required');
+                                }
+                            }
+
+                            toggleSwitch.addEventListener('change', function () {
+                                syncSweepFormState(this.checked);
+                            });
+
+                            syncSweepFormState(toggleSwitch.checked);
+                        });
+                    </script>
+                    @endif
 
                     <!-- Transaction Fee Configuration -->
                     <div class="row">
@@ -295,7 +494,7 @@
                                             <label for="add-provider" class="form-label">Provider</label>
                                             <select class="form-control" id="add-provider" name="provider" required>
                                                 <option value="">Select Provider</option>
-                                                <option value="paystack">Paystack</option>
+                                                <option value="safehaven">Safe Haven</option>
                                                 <option value="nomba">Nomba</option>
                                                 <option value="system">System</option>
                                             </select>

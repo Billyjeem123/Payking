@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Helpers\PaymentLogger;
 use App\Helpers\Utility;
 use App\Models\Kyc;
+use App\Models\SafeHavenIdentityVerification;
+use App\Models\Settings;
 use App\Models\User;
 use App\Models\VirtualAccount;
 use Illuminate\Support\Carbon;
@@ -19,7 +21,7 @@ class SafeHavenApiService
     public $clientId;
     public $privateKey;
 
-    private  $default_account;
+    public  $default_account;
 
     private $callback_url;
 
@@ -28,7 +30,7 @@ class SafeHavenApiService
         $this->baseUrl = config('services.safehaven_api.base_url');
         $this->clientId = config('services.safehaven_api.client_id');
         $this->privateKey = config('services.safehaven_api.private_key');
-        $this->default_account = config('services.safehaven_api.default_account');
+        $this->default_account = config('services.safehaven_api.default_account') ?? Settings::get('safehaven_sweep_account');
         $this->callback_url = config('services.safehaven_api.callback_url');
     }
 
@@ -41,7 +43,7 @@ class SafeHavenApiService
         $now = time();
 
         $payload = [
-            'iss' => config('app.url'),
+            'iss' => getenv('APP_URL'),
             'sub' => $this->clientId,
             'aud' => $this->baseUrl,
             'iat' => $now,
@@ -121,7 +123,7 @@ class SafeHavenApiService
         }
 
         try {
-            $response = Http::withHeaders([
+            $response = Http::timeout(30)->withHeaders([
                 'Content-Type' => 'application/json',
                 'Authorization' => 'Bearer ' . $tokenData['access_token'],
                 'ClientID' => $this->clientId,
@@ -148,16 +150,16 @@ class SafeHavenApiService
         }
 
         try {
-            // Convert method to lowercase
+            # Convert method to lowercase
             $method = strtolower($method);
 
-            // Send request as JSON
+            # Send request as JSON
             $response = Http::withHeaders([
                 'Authorization' => 'Bearer ' . $tokenData['access_token'],
                 'ClientID'      => $this->clientId,
             ])
                 ->acceptJson()
-                ->{$method}($this->baseUrl . $endpoint, $data); // Laravel automatically sends JSON for arrays
+                ->{$method}($this->baseUrl . $endpoint, $data); # Laravel automatically sends JSON for arrays
 
             return $response;
 
@@ -211,11 +213,70 @@ class SafeHavenApiService
         }
 
         PaymentLogger::error('Identity verification failed', [
-            'payload' => $data,
-            'response' => $response?->body()
+            'payload'  => self::redactParamsForLog($data),
+            'status'   => $response?->status(),
+            'response' => self::redactJsonStringForLog($response?->body()),
         ]);
 
         return null;
+    }
+
+    public static function hashIdentityNumber(?string $number): ?string
+    {
+        $clean = trim((string) $number);
+        if ($clean === '') {
+            return null;
+        }
+
+        $key = (string) config('app.key', 'safehaven-identity-correlation');
+        return hash_hmac('sha256', $clean, $key);
+    }
+
+    public static function maskSensitiveValue(?string $value): ?string
+    {
+        $str = trim((string) $value);
+        if ($str === '') {
+            return null;
+        }
+
+        $len = strlen($str);
+        if ($len <= 4) {
+            return str_repeat('*', $len);
+        }
+
+        return str_repeat('*', $len - 4) . substr($str, -4);
+    }
+
+    public static function redactParamsForLog(array $data): array
+    {
+        $sensitiveKeys = ['number', 'identityNumber', 'identity_number', 'verification_number', 'bvn', 'nin', 'otp', 'token'];
+        $sanitized = [];
+
+        foreach ($data as $key => $value) {
+            if (in_array((string) $key, $sensitiveKeys, true)) {
+                $sanitized[$key] = is_scalar($value) ? self::maskSensitiveValue((string) $value) : '[REDACTED]';
+            } elseif (is_array($value)) {
+                $sanitized[$key] = self::redactParamsForLog($value);
+            } else {
+                $sanitized[$key] = $value;
+            }
+        }
+
+        return $sanitized;
+    }
+
+    private static function redactJsonStringForLog(?string $body): ?string
+    {
+        if ($body === null || $body === '') {
+            return $body;
+        }
+
+        $decoded = json_decode($body, true);
+        if (!is_array($decoded)) {
+            return mb_substr($body, 0, 500);
+        }
+
+        return json_encode(self::redactParamsForLog($decoded)) ?: null;
     }
 
     /**
@@ -232,12 +293,39 @@ class SafeHavenApiService
 
 
         if (!$initiationResponse || empty($initiationResponse['data']['_id'])) {
+            PaymentLogger::log('Initiation failed', [
+                'statusCode' => $initiationResponse['statusCode'] ?? null,
+                'message'    => $initiationResponse['message'] ?? null,
+            ]);
             return ['error' => 'Failed to initiate identity verification.'];
         }
 
-        PaymentLogger::log('logged response', ['data' => $initiationResponse]);
+        $identityId = (string) $initiationResponse['data']['_id'];
+        $externalRef = Utility::externalReference();
+        $formattedPhone = !empty($user->phone) ? Utility::formatPhone((string) $user->phone) : null;
 
-         return  $initiationResponse;
+        SafeHavenIdentityVerification::updateOrCreate(
+            ['identity_id' => $identityId],
+            [
+                'user_id'              => $user->id,
+                'identity_type'        => strtoupper((string) ($customerData['verification_type'] ?? 'BVN')),
+                'identity_number_hash' => self::hashIdentityNumber((string) ($customerData['verification_number'] ?? '')),
+                'external_reference'   => $externalRef,
+                'email_address'        => $user->email,
+                'phone_number'         => $formattedPhone,
+                'status'               => 'initiated',
+                'otp_verified'         => false,
+            ]
+        );
+
+        PaymentLogger::log('SafeHaven identity verification initiated', [
+            'user_id'     => $user->id,
+            'identity_id' => $identityId,
+            'type'        => $customerData['verification_type'] ?? null,
+            'status'      => $initiationResponse['data']['status'] ?? null,
+        ]);
+
+        return $initiationResponse;
     }
 
 
@@ -270,24 +358,42 @@ class SafeHavenApiService
         $identityData   = $otpResult['data'];
         $providerData   = $identityData['providerResponse'] ?? [];
 
-        PaymentLogger::log('Account verification completion response', ['data' => $identityId]);
+        $phone = Utility::formatPhone(
+            $providerData['phone']
+            ?? $providerData['phoneNumber1']
+            ?? $user->phone
+        );
+        $verification = SafeHavenIdentityVerification::where('identity_id', (string) $identityId)->first();
+        $externalReference = $verification?->external_reference ?: Utility::externalReference();
+
+        SafeHavenIdentityVerification::updateOrCreate(
+            ['identity_id' => (string) $identityId],
+            [
+                'user_id'              => $user->id,
+                'identity_type'        => strtoupper((string) ($customerData['verification_type'] ?? 'BVN')),
+                'identity_number_hash' => self::hashIdentityNumber((string) ($identityData['identityNumber'] ?? '')),
+                'external_reference'   => $externalReference,
+                'email_address'        => $user->email,
+                'phone_number'         => $phone,
+                'status'               => 'otp_validated',
+                'otp_verified'         => true,
+            ]
+        );
+
+        PaymentLogger::log('Account verification completion response', ['identity_id' => $identityId]);
 
 
         # Now that identity is validated, we use the identityId to create the account
         return $this->createSubAccount([
             'identityId'        => $identityId,
             'identityType'      => "vID",
-            'identityNumber'    => $identityData['identityNumber'],
-            'phoneNumber' => Utility::formatPhone(
-                $providerData['phone']
-                ?? $providerData['phoneNumber1']
-                ?? $user->phone
-            ),
+            'identityNumber'    => $identityData['identityNumber'] ?? null,
+            'phoneNumber'       => $phone,
             'emailAddress'      => $user->email,
-            'externalReference' => Utility::externalReference(),
-            'otp'  => $otp,
-            'callbackUrl' => $this->callback_url,
-        ],$user, $providerData);
+            'externalReference' => $externalReference,
+            'otp'               => $otp,
+            'callbackUrl'       => $this->callback_url,
+        ], $user, $providerData);
 
     }
 
@@ -322,7 +428,8 @@ class SafeHavenApiService
 
         PaymentLogger::log('Failed to validate identity verification', [
             'sessionId' => $sessionId,
-            'response'  => $response ? $response->body() : 'No response'
+            'status'    => $response?->status(),
+            'response'  => self::redactJsonStringForLog($response?->body()),
         ]);
 
         return null;
@@ -333,27 +440,42 @@ class SafeHavenApiService
      * Step 3: Create Sub Account (Permanent Account)
      */
 
-    public function createSubAccount(array $params, $user, $kycdata=null): ?array
+    public function createSubAccount(array $params, $user, ?array $kycdata = []): ?array
     {
+        $externalRef = $params['externalReference'] ?? Utility::externalReference();
+        $identityId = (string) ($params['identityId'] ?? '');
+
+        if ($identityId !== '' && $user) {
+            SafeHavenIdentityVerification::updateOrCreate(
+                ['identity_id' => $identityId],
+                [
+                    'user_id'              => $user->id,
+                    'identity_type'        => strtoupper((string) ($params['identity_type'] ?? $params['verification_type'] ?? 'BVN')),
+                    'identity_number_hash' => self::hashIdentityNumber((string) ($params['identityNumber'] ?? ''))
+                        ?? SafeHavenIdentityVerification::where('identity_id', $identityId)->value('identity_number_hash'),
+                    'external_reference'   => $externalRef,
+                    'email_address'        => $params['emailAddress'] ?? $user->email,
+                    'phone_number'         => $params['phoneNumber'] ?? null,
+                ]
+            );
+        }
 
         $data = [
-            'identityId' => $params['identityId'],
-            'emailAddress' => $params['emailAddress'],
-            'phoneNumber' => $params['phoneNumber'],
-            'externalReference' => $params['externalReference'],
-            'identityType' => "vID",
-
-
+            'identityId'        => $identityId,
+            'emailAddress'      => $params['emailAddress'],
+            'phoneNumber'       => $params['phoneNumber'],
+            'externalReference' => $externalRef,
+            'identityType'      => "vID",
         ];
         $data = array_merge($data, $this->resolveAutoSweepConfig());
 
-        PaymentLogger::log("DATA passed to safehaven", ['data' => $data]);
+        PaymentLogger::log("DATA passed to safehaven", ['data' => self::redactParamsForLog($data)]);
 
         $response = $this->makeAuthenticatedRequest('POST', '/accounts/v2/subaccount', $data);
         if ($response && $response->successful()) {
-            $responseData =  $response->json();
+            $responseData = $response->json();
 
-            PaymentLogger::log('Account generation creation response', ['data' => $responseData]);
+            PaymentLogger::log('Account generation creation response', ['data' => self::redactParamsForLog($responseData ?? [])]);
 
             #  Verify  SafeHaven internal statusCode
             if (isset($responseData['statusCode']) && $responseData['statusCode'] !== 200) {
@@ -361,13 +483,24 @@ class SafeHavenApiService
                     'error' => $responseData['message'] ?? 'Account creation failed'
                 ];
             }
-            $this->savePermanentVirtualAccount($responseData, $user, $kycdata);
+            $this->savePermanentVirtualAccount($responseData, $user, $kycdata ?? []);
+            if ($identityId !== '') {
+                SafeHavenIdentityVerification::where('identity_id', $identityId)
+                    ->where('user_id', $user->id)
+                    ->update([
+                        'status'                 => 'provisioned',
+                        'otp_verified'           => true,
+                        'account_provisioned_at' => now(),
+                        'last_error'             => null,
+                    ]);
+            }
             return $responseData;
         }
 
         PaymentLogger::error('Failed to create sub account', [
-            'params' => $params,
-            'response' => $response ? $response->body() : 'No response'
+            'params'   => self::redactParamsForLog($params),
+            'status'   => $response?->status(),
+            'response' => self::redactJsonStringForLog($response?->body()),
         ]);
 
         return null;
@@ -389,13 +522,13 @@ class SafeHavenApiService
             'booleanMatch'   => true,
          ];
         $data = array_merge($data, $this->resolveAutoSweepConfig());
-        PaymentLogger::log("DATA passed to safehaven via bypassed pyloads", ['data' => $data]);
+        PaymentLogger::log("DATA passed to safehaven via bypassed pyloads", ['data' => self::redactParamsForLog($data)]);
 
         $response = $this->makeAuthenticatedRequest('POST', '/accounts/v2/subaccount', $data);
         if ($response && $response->successful()) {
             $responseData =  $response->json();
 
-            PaymentLogger::log('Account generation creation response', ['data' => $responseData]);
+            PaymentLogger::log('Account generation creation response', ['data' => self::redactParamsForLog($responseData ?? [])]);
 
             #  Verify  SafeHaven internal statusCode
             if (isset($responseData['statusCode']) && $responseData['statusCode'] !== 200) {
@@ -403,35 +536,29 @@ class SafeHavenApiService
                     'error' => $responseData['message'] ?? 'Account creation failed'
                 ];
             }
-            $this->savePermanentVirtualAccount($responseData, $user, $kycData);
+            $this->savePermanentVirtualAccount($responseData, $user, $kycData ?? []);
             return $responseData;
         }
 
         PaymentLogger::error('Failed to create sub account', [
-            'params' => $params,
-            'response' => $response ? $response->body() : 'No response'
+            'params'   => self::redactParamsForLog($params),
+            'status'   => $response?->status(),
+            'response' => self::redactJsonStringForLog($response?->body()),
         ]);
 
         return null;
     }
-
-
-
     /**
      * Save virtual account to database
      */
-
-
-    /**
-     * Save virtual account to database
-     */
-    public function savePermanentVirtualAccount(array $response, $user, array $provider): void
+    public function savePermanentVirtualAccount(array $response, $user, ?array $provider = []): void
     {
         try {
+            $provider = $provider ?? [];
             $virtualData = $response['data'] ?? null;
 
-            if (!$virtualData) {
-               PaymentLogger::error('Missing virtual account data', ['response' => $response]);
+            if (!$virtualData || empty($virtualData['accountNumber'])) {
+                PaymentLogger::error('Missing virtual account data', ['response' => self::redactParamsForLog($response)]);
                 return;
             }
 
@@ -463,7 +590,7 @@ class SafeHavenApiService
                 'kyc_status'  => 'verified'
             ]);
 
-            //  KYC payload (Tier 2)
+            #  KYC payload (Tier 2)
             $kycData = [
                 'bvn'          => $virtualData['bvn'] ?? null,
                 'nin'          => $provider['nin'] ?? null,
@@ -476,7 +603,7 @@ class SafeHavenApiService
                 'status'       => 'approved',
                 'reference_id' => $virtualData['externalReference'] ?? null,
 
-                // minimal webhook
+                # minimal webhook
                 'webhook' => json_encode([
                     'safehaven' => $response['data'],
                     'verification_id' => $provider['verificationId'] ?? null,
@@ -490,6 +617,7 @@ class SafeHavenApiService
                 $kycData
             );
 
+            $this->reconcileBalance($user,$userAccount);
 
             PaymentLogger::log('Tier 1 KYC & virtual account saved', [
                 'user_id' => $user->id,
@@ -501,6 +629,14 @@ class SafeHavenApiService
                 'user_id' => $user->id,
                 'error'   => $e->getMessage(),
             ]);
+        }
+    }
+
+
+    public function reconcileBalance($userData, $userAccount): void
+    {
+        if (config('app.name') === 'BillVault') {
+            event(new \App\Events\InitialBalanceTransferTriggered($userData, $userAccount));
         }
     }
 
@@ -536,32 +672,6 @@ class SafeHavenApiService
     }
 
 
-
-    public function getVirtualAccount(string $accountId): array
-    {
-        #  Build the endpoint dynamically using the account ID
-        $endpoint = "/accounts/{$accountId}";
-
-        #  Make authenticated DELETE request
-        $response = $this->makeAuthenticatedRequest('GET', $endpoint);
-
-        if ($response && $response->successful()) {
-            $responseData = $response->json();
-            return [
-                'success' => true,
-                'data' => $responseData
-            ];
-        }
-
-        #  Handle errors
-        $errorData = $response ? $response->json() : ['description' => 'No response received'];
-
-        return [
-            'success' => false,
-            'error' => $errorData['description'] ?? 'Unknown error occurred',
-            'status' => $response ? $response->status() : 500
-        ];
-    }
 
 
     public function deleteVirtualAccount(string $accountId): array
@@ -677,7 +787,7 @@ class SafeHavenApiService
             'debitAccountNumber' => $params['debit_account_number'],
             'beneficiaryBankCode' => $params['bank_code'],
             'beneficiaryAccountNumber' => $params['account_number'],
-            'amount' => (float) $params['amount'],
+            'amount'               => round((float) $params['amount'], 2), // ✅ Strictly rounds float to 2 decimal places
             'saveBeneficiary' => $params['save_beneficiary'] ?? false,
             'narration' => $params['narration'] ?? '',
             'paymentReference' => $params['payment_reference'] ?? null,
@@ -699,41 +809,77 @@ class SafeHavenApiService
     }
 
 
+
+
+
+
+
     /**
-     * Save virtual account to database
+     * Execute a transfer while preserving the HTTP status and response body.
      */
-    public function saveVirtualAccount(array $data, $user): void
+    public function executeTransferWithResponse(array $params): array
     {
-        try {
-            $virtualData = $data;
+        $data = [
+            'nameEnquiryReference' => $params['session_id'],
+            'debitAccountNumber' => $params['debit_account_number'],
+            'beneficiaryBankCode' => $params['bank_code'],
+            'beneficiaryAccountNumber' => $params['account_number'],
+            'amount' => round((float) $params['amount'], 2),
+            'saveBeneficiary' => (bool) ($params['save_beneficiary'] ?? false),
+            'narration' => $params['narration'],
+            'paymentReference' => $params['payment_reference'],
+        ];
 
-            if (!$virtualData) {
-               PaymentLogger::error('Missing virtual account data.');
-                return;
-            }
+        $response = $this->makeAuthenticatedRequest(
+            'POST',
+            '/transfers',
+            $data
+        );
 
-            VirtualAccount::create([
-                'account_number' => $virtualData['accountNumber'] ?? null,
-                'bank_name' => "Safe Haven MFB",
-                'account_name' => $virtualData['accountName'] ?? null,
-                'provider' => "safehaven",
-                'user_id' => $user->id,
-                'wallet_id' => User::getWalletIdByUserId($user->id),
-                'raw_data' => $virtualData,
-                'account_ref' => $virtualData['externalReference'] ?? null,
-                'account_holder_id' => $virtualData['accountHolderId'] ?? null,
-                'bvn' => $virtualData['bvn'] ?? null,
-            ]);
-
-           PaymentLogger::log('Virtual account saved successfully for user ID ' . $user->id);
-
-        } catch (\Exception $e) {
-           PaymentLogger::error('Failed to save virtual account: ' . $e->getMessage(), [
-                'user_id' => $user->id,
-                'data' => $data
-            ]);
+        if (!$response) {
+            return [
+                'transport_error' => true,
+                'http_status' => null,
+                'body' => null,
+            ];
         }
+
+        return [
+            'transport_error' => false,
+            'http_status' => $response->status(),
+            'body' => $response->json(),
+        ];
     }
+
+    /**
+     * Check an existing transfer by its original payment reference.
+     */
+    public function checkTransferStatus(string $paymentReference): array
+    {
+        $response = $this->makeAuthenticatedRequest(
+            'POST',
+            '/transfers/status',
+            [
+                'paymentReference' => $paymentReference,
+            ]
+        );
+
+        if (!$response) {
+            return [
+                'transport_error' => true,
+                'http_status' => null,
+                'body' => null,
+            ];
+        }
+
+        return [
+            'transport_error' => false,
+            'http_status' => $response->status(),
+            'body' => $response->json(),
+        ];
+    }
+
+
 
     public function updateSubAccount(string $id): array
     {
@@ -763,7 +909,31 @@ class SafeHavenApiService
     }
 
 
+    public function getAccountDetails(string $id): array
+    {
+        // Clean and ensure leading slash
+        $cleanId = trim($id, " /");
+        $endpoint = "/accounts/{$cleanId}";
 
+        // Pass only $method and $endpoint for GET requests
+        $response = $this->makeAuthenticatedRequest('GET', $endpoint);
+
+        if ($response && $response->successful()) {
+            return [
+                'success' => true,
+                'data'    => $response->json()
+            ];
+        }
+
+        $responseData = $response ? $response->json() : [];
+
+        return [
+            'success' => false,
+            'error'   => $responseData['message'] ?? $responseData['description'] ?? 'Failed to fetch account details',
+            'details' => $responseData,
+            'status'  => $response ? $response->status() : 500
+        ];
+    }
     public function LookUpCredentials($user, $type, $number, $phone): ?array
     {
 
@@ -781,19 +951,130 @@ class SafeHavenApiService
         ];
     }
 
+    public function resolveDebitAccount($user): string
+    {
+        $accountNumber = $user->virtual_accounts->first()?->account_number;
 
+        $shouldSweep =  (bool) Settings::get('should_sweep', true);
 
+        if ($shouldSweep) {
+            return $this->default_account;
+        }
+        return $accountNumber;
 
+    }
+
+    /**
+     * Resolve the SafeHaven auto-sweep configuration based on Admin   configuration.
+     *
+     * @return array
+     */
     public function resolveAutoSweepConfig(): array
     {
-        $appName = config('app.name');
+        $shouldSweep =  (bool) Settings::get('should_sweep', true);
+        if ($shouldSweep) {
+            return [
+                'autoSweep' => true,
+                'autoSweepDetails' => [
+                    'schedule' => 'Instant',
+                    'accountNumber' => $this->default_account,
+                ],
+            ];
+        }
 
         return [
-            'autoSweep' => true,
-            'autoSweepDetails' => [
-                'schedule' => 'Instant',
-                'accountNumber' => $this->default_account,
-            ],
+            'autoSweep' => false,
+            'autoSweepDetails' => null,
+        ];
+    }
+
+
+    public function getBankNameByCode(string $bankCode): ?string
+    {
+        $response = $this->getAllBanks();
+
+        if (! $response['success']) {
+            return null;
+        }
+
+        $bank = collect($response['data'])->firstWhere('code', $bankCode);
+
+        return $bank['name'] ?? null;
+    }
+
+
+    public function getAccountStatement(
+        string $accountId,
+        string $fromDate,
+        string $toDate,
+        int $page = 0,
+        int $limit = 100,
+        ?string $type = null
+    ): array {
+        $cleanId = trim($accountId, " /");
+        $query = [
+            'fromDate' => $fromDate,
+            'toDate'   => $toDate,
+            'page'     => max(0, $page),
+            'limit'    => min(100, max(1, $limit)),
+        ];
+
+        if ($type !== null && in_array($type, ['Credit', 'Debit'], true)) {
+            $query['type'] = $type;
+        }
+
+        $endpoint = "/accounts/{$cleanId}/statement?" . http_build_query($query);
+        $response = $this->makeAuthenticatedRequest('GET', $endpoint);
+
+        if ($response && $response->successful()) {
+            return [
+                'success' => true,
+                'data'    => $response->json(),
+            ];
+        }
+
+        $responseData = $response ? $response->json() : [];
+
+        return [
+            'success' => false,
+            'error'   => $responseData['message'] ?? $responseData['description'] ?? 'Failed to fetch account statement',
+            'details' => $responseData,
+            'status'  => $response ? $response->status() : 500,
+        ];
+    }
+
+    public function getAccountTransfers(
+        string $accountId,
+        string $fromDate,
+        string $toDate,
+        int $page = 0,
+        int $limit = 100
+    ): array {
+        $query = [
+            'accountId' => trim($accountId, " /"),
+            'fromDate'  => $fromDate,
+            'toDate'    => $toDate,
+            'page'      => max(0, $page),
+            'limit'     => min(100, max(1, $limit)),
+        ];
+
+        $endpoint = '/transfers?' . http_build_query($query);
+        $response = $this->makeAuthenticatedRequest('GET', $endpoint);
+
+        if ($response && $response->successful()) {
+            return [
+                'success' => true,
+                'data'    => $response->json(),
+            ];
+        }
+
+        $responseData = $response ? $response->json() : [];
+
+        return [
+            'success' => false,
+            'error'   => $responseData['message'] ?? $responseData['description'] ?? 'Failed to fetch account transfers',
+            'details' => $responseData,
+            'status'  => $response ? $response->status() : 500,
         ];
     }
 

@@ -192,7 +192,7 @@
 <div class="page">
     <div class="header">
         <div class="logo-section">
-            <img src="{{ config('app.url') }}https://res.cloudinary.com/shwoecbt/image/upload/v1795950822/images/1795950183_duxWi5VRv3.png" alt="Logo" class="logo">
+            <img src="{{ config('app.url') }}https://assets.reon.cash/images/1798014061_UXlAtbUQWJ.png" alt="Logo" class="logo">
             <div class="company-name">FinTech</div>
         </div>
         <div>

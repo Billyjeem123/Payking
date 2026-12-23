@@ -9,7 +9,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <!-- App favicon -->
-    <link rel="shortcut icon" href="https://res.cloudinary.com/shwoecbt/image/upload/v1795950822/images/1795950183_duxWi5VRv3.png">
+    <link rel="shortcut icon" href="https://assets.reon.cash/images/1798014061_UXlAtbUQWJ.png">
 
 
     <!-- Datatables css -->

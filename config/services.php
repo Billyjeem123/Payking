@@ -105,4 +105,14 @@ return [
         'credentials_base64' => env('FIREBASE_CREDENTIALS_BASE64'),
     ],
 
+    'safehaven_api' => [
+        'base_url' => env('SAFEHAVEN_BASE_URL'),
+        'client_id' => env('SAFEHAVEN_CLIENT_ID'),
+        'private_key' => env('SAFEHAVEN_PRIVATE_KEY'),
+        'default_account' => env('SAFEHAVEN_DEFAULT_ACCOUNT'),
+        'callback_url' => env('SAFEHAVEN_CALLBACK_URL'),
+        'webhook_secret' => env('SAFEHAVEN_WEBHOOK_SECRET'),
+        'should_sweep' => env('SAFEHAVEN_SWEEP_REVENUE', false),
+    ],
+
 ];

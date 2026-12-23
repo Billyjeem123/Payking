@@ -107,6 +107,9 @@ Route::prefix('kyc')->middleware(['auth:sanctum', 'verified.account'])->group(fu
     Route::post('/verify-dl', [KycController::class, 'verifyDriverLicense']);
     Route::get('/tiers-list', [TierController::class, 'getAllTiers']);
     Route::post('/subscribe', [KycController::class, 'subscribeToDojah']);
+    Route::post('/safehaven/request/otp', [\App\Http\Controllers\v1\Payment\SafeHavenController::class, 'processAccountCreation']);
+    Route::post('/safehaven/resolve/otp', [\App\Http\Controllers\v1\Payment\SafeHavenController::class, 'completeAccountCreation']);
+    Route::post('/safehaven/create', [\App\Http\Controllers\v1\Payment\SafeHavenController::class, 'createIndividualSubAccount']);
 });
 
 # Webhooks (Approved Providers Only: Nomba, Safe Haven, VTpass, Dojah, Sugo, Breet)
@@ -114,6 +117,7 @@ Route::prefix('webhook')->group(function () {
     Route::get('/nomba', fn() => response('Webhook active', 200));
     Route::post('/nomba', [NombaWebhookController::class, 'nombaWebhook']);
     Route::get('/safehaven', fn() => response('Webhook active', 200));
+    Route::post('/safehaven/{token?}', [\App\Http\Controllers\v1\Webhook\SafeHavenWebhookController::class, 'handleWebhook']);
     Route::post('/verify-vtu-bills', [VTpassWebhookController::class, 'processVtPassWebHook']);
     Route::post('/kyc', [DojahWebhookController::class, 'dojahWebhook']);
     Route::post('/sogo', [SogoWebhookController::class, 'handleSogoWebhook']);
@@ -131,6 +135,15 @@ Route::middleware(['auth:sanctum', 'verified.account'])->prefix('payment')->grou
     Route::get('/list-of-bank', [PaymentVendingController::class, 'getBanks']);
     Route::post('/resolve-account', [PaymentVendingController::class, 'resolveAccount']);
     Route::post('/transfer', [PaymentVendingController::class, 'TransferBank'])->middleware(['idempotency:true', 'throttle:5,1']);
+
+    # Safe Haven Direct Endpoints
+    Route::prefix('safehaven')->group(function () {
+        Route::get('/list-of-bank', [\App\Http\Controllers\v1\Payment\SafeHavenController::class, 'getBanks']);
+        Route::post('/resolve-account', [\App\Http\Controllers\v1\Payment\SafeHavenController::class, 'resolveAccount']);
+        Route::post('/transfer', [\App\Http\Controllers\v1\Payment\SafeHavenTransferController::class, 'transferToBank'])->middleware(['idempotency:true', 'throttle:5,1']);
+        Route::post('/delete', [\App\Http\Controllers\v1\Payment\SafeHavenController::class, 'deleteAccount']);
+        Route::post('/update/{id}', [\App\Http\Controllers\v1\Payment\SafeHavenController::class, 'updateSubAccount']);
+    });
 });
 
 # Push Notifications

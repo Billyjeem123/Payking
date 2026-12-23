@@ -54,10 +54,10 @@
                                                 <span class="badge bg-info px-3 py-2 fs-6">Currently Active</span>
                                             </div>
                                             <div class="provider-display">
-                                                @if($currentProvider === 'paystack')
-                                                    <i class="fab fa-paypal text-primary fa-4x mb-3"></i>
-                                                    <h4 class="text-primary fw-bold">Paystack</h4>
-                                                    <p class="text-muted mb-0">Nigerian Payment Gateway</p>
+                                                @if($currentProvider === 'safehaven')
+                                                    <i class="fas fa-shield-alt text-primary fa-4x mb-3"></i>
+                                                    <h4 class="text-primary fw-bold">Safe Haven</h4>
+                                                    <p class="text-muted mb-0">Safe Haven MFB Banking & Virtual Accounts</p>
                                                 @elseif($currentProvider === 'nomba')
                                                     <i class="fas fa-university text-success fa-4x mb-3"></i>
                                                     <h4 class="text-success fw-bold">Nomba</h4>
@@ -82,20 +82,20 @@
                                             </label>
 
                                             <div class="provider-options">
-                                                <!-- Paystack Option -->
+                                                <!-- Safe Haven Option -->
                                                 <div class="form-check provider-option mb-3">
                                                     <input class="form-check-input" type="radio" name="preferred_provider"
-                                                           id="paystack" value="paystack"
-                                                        {{ $currentProvider === 'paystack' ? 'checked' : '' }}>
-                                                    <label class="form-check-label w-100" for="paystack">
+                                                           id="safehaven" value="safehaven"
+                                                        {{ $currentProvider === 'safehaven' ? 'checked' : '' }}>
+                                                    <label class="form-check-label w-100" for="safehaven">
                                                         <div class="d-flex align-items-center p-3 border rounded provider-card">
                                                             <div class="flex-shrink-0 me-3">
-                                                                <i class="fab fa-paypal fa-2x text-primary"></i>
+                                                                <i class="fas fa-shield-alt fa-2x text-primary"></i>
                                                             </div>
                                                             <div class="flex-grow-1">
-                                                                <h6 class="mb-1 fw-bold">Paystack</h6>
+                                                                <h6 class="mb-1 fw-bold">Safe Haven</h6>
                                                                 <p class="text-muted mb-0 small">
-                                                                    Leading payment gateway in Nigeria with support for cards, bank transfers, and mobile money
+                                                                    Safe Haven MFB virtual accounts, bank transfers, and centralized auto-sweep settlements
                                                                 </p>
                                                             </div>
                                                         </div>

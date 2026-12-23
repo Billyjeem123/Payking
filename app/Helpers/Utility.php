@@ -666,7 +666,7 @@ class Utility
     {
         return (string) env(
             'APP_LOGO_URL',
-            'https://res.cloudinary.com/shwoecbt/image/upload/v1795950822/images/1795950183_duxWi5VRv3.png'
+            'https://assets.reon.cash/images/1798014061_UXlAtbUQWJ.png'
         );
     }
 
@@ -678,10 +678,10 @@ class Utility
         $key = strtolower(trim((string) $brand));
 
         return match ($key) {
-            'verve'      => (string) env('VERVE_CARD_LOGO_URL', 'https://res.cloudinary.com/shwoecbt/image/upload/v1797441435/images/1797441434_W56C9eTsLx.png'),
-            'afrigo'     => (string) env('AFRIGO_CARD_LOGO_URL', 'https://res.cloudinary.com/shwoecbt/image/upload/v1797441501/images/1797441500_AxfHpoQAkl.png'),
-            'visa'       => (string) env('VISA_CARD_LOGO_URL', 'https://res.cloudinary.com/shwoecbt/image/upload/v1797441562/images/1797441562_w2lHs0cDM0.jpg'),
-            'mastercard' => (string) env('MASTERCARD_CARD_LOGO_URL', 'https://res.cloudinary.com/shwoecbt/image/upload/v1797441603/images/1797441603_gnXxymUx9J.png'),
+            'verve'      => (string) env('VERVE_CARD_LOGO_URL', 'https://assets.reon.cash/images/1798014061_UXlAtbUQWJ.png'),
+            'afrigo'     => (string) env('AFRIGO_CARD_LOGO_URL', 'https://assets.reon.cash/images/1798014061_UXlAtbUQWJ.png'),
+            'visa'       => (string) env('VISA_CARD_LOGO_URL', 'https://assets.reon.cash/images/1798014061_UXlAtbUQWJ.png'),
+            'mastercard' => (string) env('MASTERCARD_CARD_LOGO_URL', 'https://assets.reon.cash/images/1798014061_UXlAtbUQWJ.png'),
             default      => self::getAppLogo(),
         };
     }

@@ -278,6 +278,7 @@ Route::middleware('admin.auth')->group(function () {
 
     Route::post('/settings/alert-email', [AdminController::class, 'updateAlertEmail'])->name('admin.settings.alert-email');
     Route::post('/settings/new-device-policy', [AdminController::class, 'updateNewDevicePolicy'])->name('admin.settings.new-device-policy');
+    Route::post('/settings/safehaven-sweep', [AdminController::class, 'saveSafeHavenSweepSettings'])->name('save.safehaven.sweep');
 
     Route::get('/kyc/configuaration', [AdminController::class, 'KYCConfiguration'])->name('kyc.configure');
     Route::post('/save/tier/configuaration', [AdminController::class, 'saveTierThreeVerificationMode'])->name('kyc_configuaration_settings');
@@ -286,4 +287,19 @@ Route::middleware('admin.auth')->group(function () {
     Route::post('/crypto/settings/provider', [AdminController::class, 'saveCryptoToCashProvider'])
         ->name('crypto.settings.provider.save');
     Route::get('/providers', [ManageProviderController::class, 'index'])->name('providers.index');
+
+    // Safe Haven Revenue Sweeps & Financial Discrepancies
+    Route::prefix('revenue-sweeps')->name('revenue.sweeps.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\v1\Admin\RevenueSweepController::class, 'index'])->name('index');
+        Route::get('/data', [\App\Http\Controllers\v1\Admin\RevenueSweepController::class, 'sweepsData'])->name('data');
+        Route::get('/discrepancies/data', [\App\Http\Controllers\v1\Admin\RevenueSweepController::class, 'discrepanciesData'])->name('discrepancies.data');
+        Route::post('/{id}/reconcile', [\App\Http\Controllers\v1\Admin\RevenueSweepController::class, 'reconcileSweep'])->name('reconcile');
+        Route::post('/{id}/retry', [\App\Http\Controllers\v1\Admin\RevenueSweepController::class, 'retrySweep'])->name('retry');
+        Route::post('/reconcile-bulk', [\App\Http\Controllers\v1\Admin\RevenueSweepController::class, 'reconcileBulk'])->name('reconcile.bulk');
+        Route::get('/analytics', [\App\Http\Controllers\v1\Admin\RevenueSweepController::class, 'analytics'])->name('analytics');
+        Route::get('/analytics/data', [\App\Http\Controllers\v1\Admin\RevenueSweepController::class, 'analyticsData'])->name('analytics.data');
+        Route::post('/users/{user}/reconcile', [\App\Http\Controllers\v1\Admin\RevenueSweepController::class, 'reconcileUserWallet'])->name('users.reconcile');
+        Route::post('/users/{user}/force-sync', [\App\Http\Controllers\v1\Admin\RevenueSweepController::class, 'forceSyncUserWallet'])->name('users.force-sync');
+        Route::post('/discrepancies/{id}/resolve', [\App\Http\Controllers\v1\Admin\RevenueSweepController::class, 'resolveDiscrepancy'])->name('discrepancies.resolve');
+    });
 });

@@ -31,12 +31,12 @@
 
     <!-- Branding Logos -->
     <a href="{{ route('admin.home') }}" class="logo logo-light">
-        <span class="logo-lg"><img src="https://res.cloudinary.com/shwoecbt/image/upload/v1795950822/images/1795950183_duxWi5VRv3.png" alt="logo"></span>
+        <span class="logo-lg"><img src="https://assets.reon.cash/images/1798014061_UXlAtbUQWJ.png" alt="logo"></span>
         <span class="logo-sm"><img src="/favicon.png" alt="small logo"></span>
     </a>
 
     <a href="{{ route('admin.home') }}" class="logo logo-dark">
-        <span class="logo-lg"><img src="/assets/front-end/assets/images/logo-dark.png" alt="dark logo"></span>
+        <span class="logo-lg"><img src="https://assets.reon.cash/images/1798014061_UXlAtbUQWJ.png" alt="dark logo"></span>
         <span class="logo-sm"><img src="/assets/front-end/assets/images/favicon.png" alt="small logo"></span>
     </a>
 
@@ -188,7 +188,7 @@
             @endif
 
             @if($can('view revenues'))
-                @php $isRevenueActive = request()->routeIs('bill.payment.revenue', 'payment.revenue'); @endphp
+                @php $isRevenueActive = request()->routeIs('bill.payment.revenue', 'payment.revenue', 'revenue.sweeps.*'); @endphp
                 <li class="side-nav-item">
                     <a data-bs-toggle="collapse" href="#sidebarRevenue"
                        class="side-nav-link {{ $isRevenueActive ? '' : 'collapsed' }}"
@@ -202,6 +202,8 @@
                         <ul class="side-nav-second-level pt-1">
                             <li><a href="{{ route('bill.payment.revenue') }}" style="{{ request()->routeIs('bill.payment.revenue') ? $activeLinkStyle : '' }}">Bill Payments Revenue</a></li>
                             <li><a href="{{ route('payment.revenue') }}" style="{{ request()->routeIs('payment.revenue') ? $activeLinkStyle : '' }}">Transactions Revenue</a></li>
+                            <li><a href="{{ route('revenue.sweeps.index') }}" style="{{ request()->routeIs('revenue.sweeps.index') ? $activeLinkStyle : '' }}">Revenue Sweeps &amp; Audit</a></li>
+                            <li><a href="{{ route('revenue.sweeps.analytics') }}" style="{{ request()->routeIs('revenue.sweeps.analytics') ? $activeLinkStyle : '' }}">Sweep Analytics</a></li>
                         </ul>
                     </div>
                 </li>

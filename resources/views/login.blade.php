@@ -8,7 +8,7 @@
 
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <!-- Shortcut Icon updated if you save the logo as favicon.png -->
-    <link rel="shortcut icon" href="https://res.cloudinary.com/shwoecbt/image/upload/v1795950822/images/1795950183_duxWi5VRv3.png" type="image/png">
+    <link rel="shortcut icon" href="https://assets.reon.cash/images/1798014061_UXlAtbUQWJ.png" type="image/png">
 
     <!-- Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -196,7 +196,7 @@
 
     <div class="text-center logo">
         <!-- Replaced with the new PayKing logo provided -->
-        <img src="https://res.cloudinary.com/shwoecbt/image/upload/v1795950822/images/1795950183_duxWi5VRv3.png" alt="PayKing Fintech Platform">
+        <img src="https://assets.reon.cash/images/1798014061_UXlAtbUQWJ.png" alt="PayKing Fintech Platform">
     </div>
 
     <h5 class="platform-title">

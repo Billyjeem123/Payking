@@ -288,11 +288,8 @@
                                                     <div class="mb-3">
                                                         <label for="preferred_provider" class="form-label font-weight-bold">Choose Payment Provider</label>
                                                         <select name="preferred_provider" id="preferred_provider" class="form-select form-control">
-                                                            <option value="paystack" {{ \App\Models\Settings::get('preferred_provider') === 'paystack' ? 'selected' : '' }}>Paystack</option>
+                                                            <option value="safehaven" {{ \App\Models\Settings::get('preferred_provider') === 'safehaven' ? 'selected' : '' }}>Safe Haven</option>
                                                             <option value="nomba" {{ \App\Models\Settings::get('preferred_provider') === 'nomba' ? 'selected' : '' }}>Nomba</option>
-                                                            <option value="9psb" {{ \App\Models\Settings::get('preferred_provider') === '9psb' ? 'selected' : '' }}>9PSB</option>
-                                                            <option value="safehaven" {{ \App\Models\Settings::get('preferred_provider') === 'safehaven' ? 'selected' : '' }}>Safehaven</option>
-                                                            <option value="korapay" {{ \App\Models\Settings::get('preferred_provider') === 'korapay' ? 'selected' : '' }}>Korapay</option>
                                                         </select>
                                                     </div>
                                                 </form>
@@ -300,47 +297,6 @@
 
                                             <button type="submit" form="payment-provider-form" class="btn btn-primary w-100 mt-3">
                                                 Save Payment Provider
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {{-- Right Column: Betting Provider --}}
-                                <div class="col-md-6 mb-4">
-                                    <div class="card h-100 border-0 shadow-sm">
-                                        <div class="card-header bg-white border-bottom py-3">
-                                            <h5 class="card-title text-center text-dark font-weight-bold mb-0">
-                                                <i class="fas fa-gamepad text-success me-2"></i>Betting Provider
-                                            </h5>
-                                        </div>
-                                        <div class="card-body d-flex flex-column justify-content-between">
-                                            <div>
-                                                {{-- Show current default betting provider --}}
-                                                <div class="alert alert-success text-center py-2 mb-4">
-                                                    <small class="d-block text-muted">Active Betting Provider</small>
-                                                    <strong class="text-uppercase h6 mb-0">
-                                                        {{ \App\Models\Settings::get('preferred_betting_provider', 'ncwallet') }}
-                                                    </strong>
-                                                </div>
-
-                                                <!-- Betting Provider Selection Form -->
-                                                <form action="{{ route('user.save-provider') }}" method="POST" id="betting-provider-form">
-                                                    @csrf
-                                                    <input type="hidden" name="setting_type" value="betting">
-
-                                                    <div class="mb-3">
-                                                        <label for="preferred_betting_provider" class="form-label font-weight-bold">Choose Betting Provider</label>
-                                                        <select name="preferred_betting_provider" id="preferred_betting_provider" class="form-select form-control">
-                                                            <option value="ncwallet" {{ \App\Models\Settings::get('preferred_betting_provider', 'ncwallet') === 'ncwallet' ? 'selected' : '' }}>NC Wallet</option>
-                                                            <option value="redbiller" {{ \App\Models\Settings::get('preferred_betting_provider') === 'redbiller' ? 'selected' : '' }}>Redbiller</option>
-                                                            <option value="9psb" {{ \App\Models\Settings::get('preferred_betting_provider') === '9psb' ? 'selected' : '' }}>9PSB</option>
-                                                        </select>
-                                                    </div>
-                                                </form>
-                                            </div>
-
-                                            <button type="submit" form="betting-provider-form" class="btn btn-success w-100 mt-3">
-                                                Save Betting Provider
                                             </button>
                                         </div>
                                     </div>

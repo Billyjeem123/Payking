@@ -135,6 +135,13 @@ return [
             'level' => 'info',
             'days' => 30,
         ],
+
+        'reconcile' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/reconcile.log'),
+            'level' => 'info',
+            'days' => 30,
+        ],
     ],
 
 ];

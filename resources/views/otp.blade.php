@@ -141,7 +141,7 @@
     <div class="content">
 
         <div class="logo text-center">
-            <img src="https://res.cloudinary.com/shwoecbt/image/upload/v1795950822/images/1795950183_duxWi5VRv3.png" alt="{{ config('app.name') }}">
+            <img src="https://assets.reon.cash/images/1798014061_UXlAtbUQWJ.png" alt="{{ config('app.name') }}">
         </div>
 
         <h5 class="platform-title">

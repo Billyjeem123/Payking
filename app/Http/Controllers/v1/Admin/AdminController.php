@@ -2235,4 +2235,48 @@ class AdminController extends Controller
 
     }
 
+    public function saveSafeHavenSweepSettings(Request $request)
+    {
+        $shouldSweep = $request->has('should_sweep') ? true : false;
+
+        if ($shouldSweep) {
+            $request->validate([
+                'safehaven_sweep_account' => 'required|numeric|digits:10',
+            ]);
+        } else {
+            $request->validate([
+                'safehaven_revenue_account' => 'required|numeric|digits:10',
+                'safehaven_fee_absorption_account' => 'required|numeric|digits:10',
+            ]);
+        }
+
+        try {
+            DB::beginTransaction();
+
+            Settings::set('should_sweep', $shouldSweep);
+
+            if ($shouldSweep) {
+                Settings::set('safehaven_sweep_account', $request->input('safehaven_sweep_account'));
+                Settings::set('safehaven_revenue_account', null);
+                Settings::set('safehaven_fee_absorption_account', null);
+                Settings::set('vtpass_revenue_account', null);
+            } else {
+                Settings::set('safehaven_revenue_account', $request->input('safehaven_revenue_account'));
+                Settings::set('safehaven_fee_absorption_account', $request->input('safehaven_fee_absorption_account'));
+                Settings::set('safehaven_sweep_account', null);
+            }
+
+            AdminActivityLog::track(
+                'Settings',
+                'Updated SafeHaven & VTPass Settlement Mappings'
+            );
+
+            DB::commit();
+            return redirect()->back()->with('success', 'SafeHaven settlement configurations updated successfully.');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return redirect()->back()->with('error', 'Failed to update settlement settings: ' . $e->getMessage());
+        }
+    }
+
 }
