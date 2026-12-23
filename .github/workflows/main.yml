@@ -48,17 +48,26 @@ jobs:
             echo "MIGRATION_CHANGED=false" >> $GITHUB_ENV
           fi
 
-      - name: 📦 Upload Files via SCP
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          port: ${{ secrets.SSH_PORT || 65002 }}
-          source: "."
-          target: ${{ env.DEPLOY_PATH }}
-          rm: false
-          exclude: ".git,.github,.env,storage,node_modules,tests"
+      - name: 📦 Upload Files via Rsync over SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT || 65002 }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          rsync -az --timeout=120 \
+            -e "ssh -i ~/.ssh/deploy_key -p ${SSH_PORT} -o StrictHostKeyChecking=no -o ConnectTimeout=60" \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='.env' \
+            --exclude='storage' \
+            --exclude='node_modules' \
+            --exclude='tests' \
+            --exclude='vendor' \
+            ./ "${SSH_USER}@${SSH_HOST}:${DEPLOY_PATH}/"
 
       - name: 🔧 Run Post Deploy Commands
         uses: appleboy/ssh-action@v1.0.3
