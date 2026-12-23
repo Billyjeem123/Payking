@@ -447,82 +447,147 @@ class TransactionLog extends Model
         return $query->where('status', $status);
     }
 
+    public const SETTLED_STATUSES = ['successful', 'success', 'completed'];
+
+    public const INFLOW_EXCLUDED_CATEGORIES = [
+        'wallet_transfer_in',
+        'in_app_transfer_credit',
+        'withdrawal_to_main',
+        'refund',
+        'reversal',
+        'admin_reversal',
+        'admin_reversal_credit',
+        'fee_reversal',
+        'bank_transfer_failed',
+        'bank_transfer_reversed',
+        'referral',
+        'referral_reward',
+        'platform_fee_sweep',
+    ];
+
+    public const OUTFLOW_EXCLUDED_CATEGORIES = [
+        'wallet_transfer_out',
+        'in_app_transfer_debit',
+        'capital_lock',
+        'platform_fee_sweep',
+        'admin_reversal',
+        'admin_reversal_debit',
+        'fee_reversal',
+    ];
+
+    public const REFUND_CATEGORIES = [
+        'refund',
+        'reversal',
+        'admin_reversal',
+        'admin_reversal_credit',
+        'fee_reversal',
+        'bank_transfer_failed',
+        'bank_transfer_reversed',
+    ];
+
+    public const BILL_CATEGORIES = [
+        'airtime',
+        'data',
+        'electricity',
+        'cable',
+        'tv',
+        'bill',
+        'bill_payment',
+        'vtu',
+        'betting',
+        'betting_fund',
+    ];
+
+    public function scopeNgnCurrency($query)
+    {
+        return $query->where(function ($q) {
+            $q->whereNull('currency')
+                ->orWhereRaw('UPPER(currency) = ?', ['NGN']);
+        });
+    }
+
     public function scopeCashInflow($query)
     {
-        return $query->where('type', 'credit')
-            ->whereIn('status', ['successful', 'success'])
-            ->whereIn('category', ['deposit', 'external_bank_deposit','top_up']);
+        return $query->ngnCurrency()
+            ->where('type', 'credit')
+            ->whereIn('status', self::SETTLED_STATUSES)
+            ->whereNotNull('wallet_id')
+            ->where(function ($q) {
+                $q->whereNull('category')
+                    ->orWhereNotIn('category', self::INFLOW_EXCLUDED_CATEGORIES);
+            });
     }
 
-
-    public static function totalCashInflow(): float
+    public static function totalCashInflow(): string
     {
-        return static::cashInflow()->sum('amount');
-    }
+        $sum = static::cashInflow()->sum('amount');
 
+        return bcadd((string) ($sum ?? '0'), '0', 2);
+    }
 
     public function scopeCashOutflow($query)
     {
-        return $query->where('type', 'debit')
-            ->whereIn('status', ['successful', 'success'])
-            ->whereIn('category', [
-                'external_bank_transfer',    # Withdrawals to bank
-                'virtual_card_withdrawal',   # If this is off-platform withdrawal
-            ]);
+        return $query->ngnCurrency()
+            ->where('type', 'debit')
+            ->whereIn('status', self::SETTLED_STATUSES)
+            ->whereNotNull('wallet_id')
+            ->where(function ($q) {
+                $q->whereNull('category')
+                    ->orWhereNotIn('category', self::OUTFLOW_EXCLUDED_CATEGORIES);
+            });
     }
 
-
-    public static function totalCashOutflow(): float
+    public static function totalCashOutflow(): string
     {
-        return static::cashOutflow()->sum('amount');
-    }
+        $sum = static::cashOutflow()->sum('amount');
 
+        return bcadd((string) ($sum ?? '0'), '0', 2);
+    }
 
     public function scopeInternalPlatformCredits($query)
     {
-        return $query->where('type', 'credit')
-            ->where('status', 'successful')
-            ->whereIn('category', ['wallet_transfer_in', 'referral', 'refund']);
+        return $query->ngnCurrency()
+            ->where('type', 'credit')
+            ->whereIn('status', self::SETTLED_STATUSES)
+            ->whereIn('category', ['wallet_transfer_in', 'referral', 'referral_reward', 'refund']);
     }
-
 
     public function scopeReferralCredits($query)
     {
-        return $query->where('type', 'credit')
-            ->where('status', 'successful')
-            ->where('category', 'referral');
+        return $query->ngnCurrency()
+            ->where('type', 'credit')
+            ->whereIn('status', self::SETTLED_STATUSES)
+            ->whereIn('category', ['referral', 'referral_reward']);
     }
 
-
-    public static function totalReferralCredits(): float
+    public static function totalReferralCredits(): string
     {
-        return static::referralCredits()->sum('amount');
+        $sum = static::referralCredits()->sum('amount');
+
+        return bcadd((string) ($sum ?? '0'), '0', 2);
     }
 
     public static function countSuccessfulBankTransfersToday(): int
     {
         return static::where('category', 'external_bank_transfer')
-            ->whereIn('status', ['successful', 'success'])
+            ->whereIn('status', self::SETTLED_STATUSES)
             ->whereDate('created_at', now()->toDateString())
             ->count();
     }
-
 
     public static function countFailedTransferRefundsToday(): int
     {
-#        Transfer Refunds (Failed Transfers Today):
         return static::where('type', 'credit')
-            ->where('category', 'refund')
-            ->whereIn('service_type', ['bank_transfer_failed', 'bank_transfer_reversed'])
-            ->where('status', 'successful')
+            ->whereIn('category', self::REFUND_CATEGORIES)
+            ->whereIn('status', self::SETTLED_STATUSES)
             ->whereDate('created_at', now()->toDateString())
             ->count();
     }
-
 
     public static function countFailedBankTransfersToday(): int
     {
         return static::whereIn('category', [
+            'external_bank_transfer',
             'bank_transfer_failed',
             'bank_transfer_reversed',
         ])
@@ -531,13 +596,105 @@ class TransactionLog extends Model
             ->count();
     }
 
-
     public static function countSuccessfulBillTransactionsToday(): int
     {
-        return static::where('provider', "vtpass")
-            ->where('status', 'successful')
+        return static::where('type', 'debit')
+            ->whereIn('category', self::BILL_CATEGORIES)
+            ->whereIn('status', self::SETTLED_STATUSES)
             ->whereDate('created_at', now()->toDateString())
             ->count();
+    }
+
+    /**
+     * Single aggregated GROUP BY query for settled NGN volume & counts by product vertical.
+     *
+     * @return array<int, array{key: string, label: string, icon: string, color: string, volume: string, total_count: int, today_count: int}>
+     */
+    public static function productVerticalsBreakdown(): array
+    {
+        $today = now()->toDateString();
+
+        $rows = static::query()
+            ->ngnCurrency()
+            ->whereIn('status', self::SETTLED_STATUSES)
+            ->selectRaw('LOWER(COALESCE(category, "")) as cat')
+            ->selectRaw('COUNT(*) as total_count')
+            ->selectRaw('SUM(CASE WHEN DATE(created_at) = ? THEN 1 ELSE 0 END) as today_count', [$today])
+            ->selectRaw('COALESCE(SUM(amount), 0) as total_volume')
+            ->groupByRaw('LOWER(COALESCE(category, ""))')
+            ->get();
+
+        $definitions = [
+            'bank_transfers' => [
+                'label' => 'Bank Transfers',
+                'icon' => 'uil-university',
+                'color' => 'primary',
+                'categories' => ['external_bank_transfer'],
+            ],
+            'bills_vtu' => [
+                'label' => 'Bills & VTU',
+                'icon' => 'uil-bolt-alt',
+                'color' => 'warning',
+                'categories' => self::BILL_CATEGORIES,
+            ],
+            'wallet_funding' => [
+                'label' => 'Wallet Funding',
+                'icon' => 'uil-arrow-down-left',
+                'color' => 'success',
+                'categories' => ['deposit', 'external_bank_deposit', 'top_up', 'admin_credit'],
+            ],
+            'crypto_to_cash' => [
+                'label' => 'Crypto to Cash',
+                'icon' => 'uil-bitcoin-circle',
+                'color' => 'info',
+                'categories' => ['crypto_sell', 'crypto_exchange', 'crypto_to_cash', 'crypto_payout'],
+            ],
+            'gift_cards' => [
+                'label' => 'Gift Card Sales',
+                'icon' => 'uil-gift',
+                'color' => 'danger',
+                'categories' => ['gift_card', 'giftcard', 'gift_card_sale'],
+            ],
+            'in_app_transfers' => [
+                'label' => 'In-App Transfers',
+                'icon' => 'uil-exchange-alt',
+                'color' => 'secondary',
+                'categories' => ['wallet_transfer_out', 'in_app_transfer_debit'],
+            ],
+            'platform_fees' => [
+                'label' => 'Platform Fees',
+                'icon' => 'uil-receipt',
+                'color' => 'dark',
+                'categories' => ['charges', 'transaction_fee'],
+            ],
+        ];
+
+        $result = [];
+        foreach ($definitions as $key => $def) {
+            $volume = '0.00';
+            $totalCount = 0;
+            $todayCount = 0;
+
+            foreach ($rows as $row) {
+                if (in_array($row->cat, $def['categories'], true)) {
+                    $volume = bcadd($volume, (string) ($row->total_volume ?? '0'), 2);
+                    $totalCount += (int) $row->total_count;
+                    $todayCount += (int) $row->today_count;
+                }
+            }
+
+            $result[] = [
+                'key' => $key,
+                'label' => $def['label'],
+                'icon' => $def['icon'],
+                'color' => $def['color'],
+                'volume' => $volume,
+                'total_count' => $totalCount,
+                'today_count' => $todayCount,
+            ];
+        }
+
+        return $result;
     }
 
 

@@ -38,7 +38,7 @@ class RouteServiceProvider extends ServiceProvider
                 Route::middleware('web')
                     ->domain($adminDomain)
                     ->group(base_path('routes/admin.php'));
-            } elseif (in_array($environment, ['staging', 'production', 'local'])) {
+            } elseif (in_array($environment, ['staging', 'production', 'local', 'testing'])) {
                 Route::middleware('web')
                     ->group(base_path('routes/admin.php'));
             }

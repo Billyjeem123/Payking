@@ -52,42 +52,69 @@
                             </div>
                         </div>
 
-                        <!-- Net Platform Balance -->
-                        <div class="col-xl-4 col-md-6">
+                        <!-- User Wallet Liability -->
+                        <div class="col-xl-3 col-md-6">
                             <div class="card fintech-card hero-balance-card border-0 shadow-sm h-100 text-white">
                                 <div class="card-body p-4 d-flex flex-column justify-content-between">
                                     <div class="d-flex justify-content-between align-items-start mb-3">
                                         <div>
-                                            <span class="text-uppercase small fw-semibold opacity-75 d-block mb-1">Net Platform Balance</span>
-                                            <h3 class="fw-bold mb-0 text-white font-monospace">₦{{ number_format($netBalance, 2) }}</h3>
+                                            <span class="text-uppercase small fw-semibold opacity-75 d-block mb-1">User Wallet Liability</span>
+                                            <h3 class="fw-bold mb-0 text-white font-monospace">₦{{ number_format((float) $totalWalletLiability, 2) }}</h3>
                                         </div>
                                         <div class="kpi-icon-box bg-white bg-opacity-15 text-white">
                                             <i class="uil-university"></i>
                                         </div>
                                     </div>
-                                    <div class="d-flex align-items-center justify-content-between pt-2 border-top border-white border-opacity-15">
-                                        <span class="small opacity-75">Net liquidity (Inflow − Outflow)</span>
-                                        <span class="badge bg-white bg-opacity-20 text-white">NGN</span>
+                                    <div class="pt-2 border-top border-white border-opacity-15 small">
+                                        <div class="d-flex justify-content-between opacity-75">
+                                            <span>Available:</span>
+                                            <span class="font-monospace fw-semibold">₦{{ number_format((float) $availableWalletLiability, 2) }}</span>
+                                        </div>
+                                        <div class="d-flex justify-content-between opacity-75">
+                                            <span>Locked:</span>
+                                            <span class="font-monospace fw-semibold">₦{{ number_format((float) $lockedWalletLiability, 2) }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Net Cash Flow -->
+                        <div class="col-xl-3 col-md-6">
+                            <div class="card fintech-card border-0 shadow-sm h-100">
+                                <div class="card-body p-4 d-flex flex-column justify-content-between">
+                                    <div class="d-flex justify-content-between align-items-start mb-3">
+                                        <div>
+                                            <span class="text-uppercase small fw-semibold text-muted d-block mb-1">Net Cash Flow</span>
+                                            <h3 class="fw-bold mb-0 text-dark font-monospace">₦{{ number_format((float) $netBalance, 2) }}</h3>
+                                        </div>
+                                        <div class="kpi-icon-box bg-primary bg-opacity-10 text-primary">
+                                            <i class="uil-balance-scale"></i>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex align-items-center justify-content-between pt-2 border-top">
+                                        <span class="text-muted small">Inflow − Outflow (NGN)</span>
+                                        <span class="badge bg-primary bg-opacity-10 text-primary">NGN</span>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
                         <!-- Total Cash Inflow -->
-                        <div class="col-xl-4 col-md-6">
+                        <div class="col-xl-3 col-md-6">
                             <div class="card fintech-card border-0 shadow-sm h-100">
                                 <div class="card-body p-4 d-flex flex-column justify-content-between">
                                     <div class="d-flex justify-content-between align-items-start mb-3">
                                         <div>
                                             <span class="text-uppercase small fw-semibold text-muted d-block mb-1">Total Cash Inflow</span>
-                                            <h3 class="fw-bold mb-0 text-dark font-monospace">₦{{ number_format($cashInFlow, 2) }}</h3>
+                                            <h3 class="fw-bold mb-0 text-dark font-monospace">₦{{ number_format((float) $cashInFlow, 2) }}</h3>
                                         </div>
                                         <div class="kpi-icon-box bg-success bg-opacity-10 text-success">
                                             <i class="uil-arrow-down-left"></i>
                                         </div>
                                     </div>
                                     <div class="d-flex align-items-center justify-content-between pt-2 border-top">
-                                        <span class="text-muted small">All deposits &amp; bank funding</span>
+                                        <span class="text-muted small">Settled NGN wallet credits</span>
                                         <span class="badge bg-success bg-opacity-10 text-success">Credit</span>
                                     </div>
                                 </div>
@@ -95,25 +122,68 @@
                         </div>
 
                         <!-- Total Cash Outflow -->
-                        <div class="col-xl-4 col-md-12">
+                        <div class="col-xl-3 col-md-6">
                             <div class="card fintech-card border-0 shadow-sm h-100">
                                 <div class="card-body p-4 d-flex flex-column justify-content-between">
                                     <div class="d-flex justify-content-between align-items-start mb-3">
                                         <div>
                                             <span class="text-uppercase small fw-semibold text-muted d-block mb-1">Total Cash Outflow</span>
-                                            <h3 class="fw-bold mb-0 text-dark font-monospace">₦{{ number_format($totalDebit, 2) }}</h3>
+                                            <h3 class="fw-bold mb-0 text-dark font-monospace">₦{{ number_format((float) $totalDebit, 2) }}</h3>
                                         </div>
                                         <div class="kpi-icon-box bg-danger bg-opacity-10 text-danger">
                                             <i class="uil-arrow-up-right"></i>
                                         </div>
                                     </div>
                                     <div class="d-flex align-items-center justify-content-between pt-2 border-top">
-                                        <span class="text-muted small">Withdrawals &amp; system debits</span>
+                                        <span class="text-muted small">Transfers, bills &amp; fees</span>
                                         <span class="badge bg-danger bg-opacity-10 text-danger">Debit</span>
                                     </div>
                                 </div>
                             </div>
                         </div>
+
+                        <!-- Referral Rewards Paid -->
+                        <div class="col-12">
+                            <div class="card fintech-card border-0 shadow-sm">
+                                <div class="card-body py-3 px-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <i class="uil-award text-warning fs-4"></i>
+                                        <span class="text-uppercase small fw-semibold text-muted">Referral Rewards Paid</span>
+                                    </div>
+                                    <span class="fw-bold text-dark font-monospace fs-5">₦{{ number_format((float) $referralSpent, 2) }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Product Verticals & Settled Volume Breakdown -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-12">
+                            <h5 class="text-uppercase text-muted fw-bold small letter-spacing-1 mb-0">
+                                <i class="uil-layers me-1 text-primary"></i> Product Verticals &amp; Settled Volume (NGN)
+                            </h5>
+                        </div>
+                        @foreach($productVerticals as $vertical)
+                            <div class="col-xl-3 col-md-4 col-sm-6">
+                                <div class="card fintech-card border-0 shadow-sm h-100">
+                                    <div class="card-body p-3 d-flex flex-column justify-content-between">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <div>
+                                                <span class="text-uppercase small fw-semibold text-muted d-block mb-1">{{ $vertical['label'] }}</span>
+                                                <h4 class="fw-bold mb-0 text-dark font-monospace">₦{{ number_format((float) $vertical['volume'], 2) }}</h4>
+                                            </div>
+                                            <div class="kpi-icon-box bg-{{ $vertical['color'] }} bg-opacity-10 text-{{ $vertical['color'] }}">
+                                                <i class="{{ $vertical['icon'] }}"></i>
+                                            </div>
+                                        </div>
+                                        <div class="d-flex align-items-center justify-content-between pt-2 border-top small text-muted">
+                                            <span>{{ number_format($vertical['total_count']) }} total</span>
+                                            <span class="badge bg-{{ $vertical['color'] }} bg-opacity-10 text-{{ $vertical['color'] }}">{{ number_format($vertical['today_count']) }} today</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
                     </div>
 
                     <!-- User Acquisition & Growth -->

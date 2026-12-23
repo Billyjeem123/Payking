@@ -72,14 +72,23 @@ class AdminController extends Controller
         $cashInFlow = TransactionLog::totalCashInflow();
         $totalDebit = TransactionLog::totalCashOutflow();
         $referralSpent = TransactionLog::totalReferralCredits();
-        $netBalance = $cashInFlow - $totalDebit;
+        $netBalance = bcsub($cashInFlow, $totalDebit, 2);
+
+        $walletAggregates = Wallet::query()
+            ->selectRaw('COALESCE(SUM(amount), 0) as total_liability')
+            ->selectRaw('COALESCE(SUM(locked_amount), 0) as locked_liability')
+            ->first();
+
+        $totalWalletLiability = bcadd((string) ($walletAggregates->total_liability ?? '0'), '0', 2);
+        $lockedWalletLiability = bcadd((string) ($walletAggregates->locked_liability ?? '0'), '0', 2);
+        $availableWalletLiability = bcsub($totalWalletLiability, $lockedWalletLiability, 2);
 
         $successfulTransfers = TransactionLog::countSuccessfulBankTransfersToday();
         $failedTransfers = TransactionLog::countFailedBankTransfersToday();
         $failedTransferRefunds = TransactionLog::countFailedTransferRefundsToday();
         $todaySuccessfulBillTransaction = TransactionLog::countSuccessfulBillTransactionsToday();
         $usersRegisteredToday = User::registeredTodayCount();
-
+        $productVerticals = TransactionLog::productVerticalsBreakdown();
 
         #  Fraud Stats
         $fraudToday = true; #  toggle for Today or All-Time
@@ -96,10 +105,14 @@ class AdminController extends Controller
             'totalDebit',
             'referralSpent',
             'netBalance',
+            'totalWalletLiability',
+            'lockedWalletLiability',
+            'availableWalletLiability',
             'successfulTransfers',
             'failedTransfers',
             'failedTransferRefunds',
             'todaySuccessfulBillTransaction',
+            'productVerticals',
             'fraudStats',
             'usersRegisteredToday'
         ));
