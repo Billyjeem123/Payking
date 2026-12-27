@@ -120,21 +120,12 @@ class UserService
 
     private function createUser(array $validatedData): User
     {
-        $referralCode = $this->generateUserReferralCode($validatedData);
-        $userData = $this->prepareUserData($validatedData, $referralCode);
+        $userData = $this->prepareUserData($validatedData);
 
         return User::create($userData);
     }
 
-    private function generateUserReferralCode(array $validatedData): string
-    {
-        return User::generateUniqueReferralCode(
-            $validatedData['first_name'],
-            $validatedData['last_name']
-        );
-    }
-
-    private function prepareUserData(array $validatedData, string $referralCode): array
+    private function prepareUserData(array $validatedData): array
     {
         return [
             'first_name' => $validatedData['first_name'],
@@ -147,7 +138,6 @@ class UserService
             'pin' => Hash::make($validatedData['transaction_pin']),
             'device_token' => $validatedData['device_token'] ?? null,
             'device_type' => $validatedData['device_type'] ?? null,
-            'referral_code' => $referralCode,
             'account_level' =>  'tier_1',
             'country' => $validatedData['country'] ?? null,
             'dob' => $validatedData['dob'] ?? null,
@@ -171,11 +161,6 @@ class UserService
             'user_id' => $user->id,
             'amount' => 0,
         ]);
-    }
-
-    private function getReferralService(): \App\Services\ReferralService
-    {
-        return new \App\Services\ReferralService();
     }
 
     private function extractDeviceInfo(array $validatedData): array
