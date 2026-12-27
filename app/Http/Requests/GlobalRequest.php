@@ -37,9 +37,13 @@ class GlobalRequest extends FormRequest
                     'username' => 'required|unique:users,username',
                     'transaction_pin' => 'required|digits:4',
                     'device_token' => 'nullable',
-                    'referral_code' => 'nullable|string|exists:users,referral_code',
+                    'referral_code' => 'nullable|string',
                     'device_type' => 'required|string|in:android,ios,web',
                     "device_id" => 'required',
+                    'device_name' => 'nullable|string',
+                    'device_fingerprint' => 'nullable|string',
+                    'platform' => 'nullable|string',
+                    'app_version' => 'nullable|string',
                     "country" => 'required',
                     "dob" => 'required',
                     "gender" => 'required'
@@ -476,9 +480,15 @@ class GlobalRequest extends FormRequest
 
             case "Login":
                 $rules = [
-                    'email_or_username' => 'required|string', // ✅ supports both email and username
+                    'email_or_username' => 'required|string',
                     'password' => 'required|string',
                     "device_id" => 'required|string',
+                    'device_token' => 'nullable|string',
+                    'device_type' => 'nullable|string',
+                    'device_name' => 'nullable|string',
+                    'device_fingerprint' => 'nullable|string',
+                    'platform' => 'nullable|string',
+                    'app_version' => 'nullable|string',
                 ];
                 break;
 

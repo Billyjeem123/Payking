@@ -4,13 +4,10 @@ namespace App\Http\Controllers\v1\Auth;
 
 use App\Events\PushNotificationEvent;
 use App\Helpers\PaymentLogger;
-use App\Http\Requests\UpdateProfileRequest;
-use App\Http\Requests\UpdateUserProfile;
 use App\Models\Settings;
 use App\Notifications\PushNotification;
 use Illuminate\Database\QueryException;
-use Illuminate\Support\Facades\Validator;
-use App\Helpers\UsdtLogger;
+use Illuminate\Validation\Rule;
 use App\Helpers\Utility;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\GlobalRequest;
@@ -19,7 +16,6 @@ use App\Models\Announcement;
 use App\Models\User;
 use App\Models\UserDevice;
 use App\Services\ActivityTracker;
-use App\Services\StroUsdtService;
 use App\Services\UserService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
@@ -56,11 +52,10 @@ class UserController extends Controller
             $user = $this->userService->processOnboarding($validatedData);
 
             return Utility::outputData(true, 'User registered successfully', $user, 201);
-        } catch (\Exception $e) {
+        } catch (Throwable $e) {
             Log::error("Error during user registration: " . $e->getMessage());
 
             return Utility::outputData(false, $e->getMessage(), [Utility::getExceptionDetails($e)], 500);
-        } catch (Throwable $e) {
         }
     }
 
@@ -75,19 +70,12 @@ class UserController extends Controller
                 return $user;
             }
 
-            $userId = $user['user']['id'] ?? null;
+            $userId = $user['user']->id ?? ($user['user']['id'] ?? null);
 
             $this->tracker->track('login', null, [
                 'user_id' => $userId,
                 'logged in' => true,
             ]);
-            try {
-                $walletResponse = app(StroUsdtService::class)->createUsdtAddress($userId);
-                $user['usdt_wallet'] = $walletResponse['data'] ?? null;
-            } catch (\Throwable $ex) {
-                UsdtLogger::log("USDT Wallet creation failed for user {$userId}: " . $ex->getMessage());
-                $user['usdt_wallet'] = null;
-            }
 
             return Utility::outputData(true, 'Login successful', $user, 200);
 
@@ -343,25 +331,6 @@ class UserController extends Controller
     }
 
 
-    public static function generateReferralCodesForAllUsers(): void
-    {
-        // Fetch all users without a referral code
-        $users = User::get();
-
-        foreach ($users as $user) {
-            $prefix = strtoupper($user->first_name);
-
-            // Generate unique code
-            do {
-                $code = $prefix . rand(1000, 9999);
-            } while (User::where('referral_code', $code)->exists());
-
-            // Save generated code
-            $user->referral_code = $code;
-            $user->save();
-        }
-    }
-
     public function search(Request $request): JsonResponse
     {
         $query = User::query()->select('id', 'first_name', 'last_name', 'email', 'image', 'phone', 'username');
@@ -401,45 +370,16 @@ class UserController extends Controller
     }
 
 
-    public function registerQuidaxAccount(Request $request)
-    {
-        try {
-            $validatedData = $request->all();
-
-            $response = $this->userService->registerExistingUsersWithoutQuidax(
-                $validatedData
-            );
-
-            return Utility::outputData(
-                true,
-                'Quidax account registered successfully',
-                $response,
-                200
-            );
-        } catch (\Throwable $e) {
-            Log::error('Quidax account registration failed', [
-                'message' => $e->getMessage(),
-            ]);
-
-            return Utility::outputData(
-                false,
-                'Unable to register Quidax account',
-                [],
-                500
-            );
-        }
-    }
-
-
-
-
-
-    public function updateProfile(UpdateUserProfile $request)
+    public function updateProfile(Request $request)
     {
         $user = $request->user();
 
-        // Retrieve only validated inputs that were actually passed in the request
-        $validated = $request->validated();
+        $validated = $request->validate([
+            'phone' => ['sometimes', 'nullable', 'string', 'max:20', Rule::unique('users', 'phone')->ignore($user->id)],
+            'dob' => ['sometimes', 'nullable', 'date'],
+            'nationality' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'username' => ['sometimes', 'nullable', 'string', 'max:255', Rule::unique('users', 'username')->ignore($user->id)],
+        ]);
 
         // Map 'nationality' request input to 'country' DB column if provided
         $updateData = array_filter([
@@ -453,7 +393,7 @@ class UserController extends Controller
             return Utility::outputData(
                 true,
                 'No changes made',
-                $user,
+                new UserResource($user),
                 200
             );
         }
@@ -464,7 +404,7 @@ class UserController extends Controller
             return Utility::outputData(
                 true,
                 'Profile updated successfully',
-                $user->fresh(),
+                new UserResource($user->fresh()),
                 200
             );
         } catch (QueryException $e) {

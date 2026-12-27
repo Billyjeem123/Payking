@@ -2,16 +2,10 @@
 
 namespace App\Services;
 
-use App\Events\QuidaxAddressRequested;
-use App\Exceptions\StroUsdtException;
 use App\Helpers\Utility;
-use App\Helpers\Web3Logger;
 use App\Http\Resources\UserResource;
-use App\Jobs\ProvisionExternalQuidaxAccount;
-use App\Jobs\SendPushNotificationJob;
 use App\Mail\NewDeviceVerificationMail;
 use App\Mail\SendOtpMail;
-use App\Models\QuidaxPaymentAddress;
 use App\Models\Settings;
 use App\Models\User;
 use App\Models\UserDevice;
@@ -25,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
 
 class UserService
 {
@@ -53,7 +47,6 @@ class UserService
 
             return $user;
         });
-        ProvisionExternalQuidaxAccount::dispatch($user, $validatedData)->afterCommit();
 
         return $this->generateOnboardingResponse($user);
     }
@@ -152,6 +145,7 @@ class UserService
 
     private function assignUserRole(User $user): void
     {
+        Role::findOrCreate('user', 'web');
         $user->assignRole('user');
     }
 
@@ -344,51 +338,7 @@ class UserService
 
 
 
-    public function registerExistingUsersWithoutQuidax(): array
-    {
-        $results = [
-            'registered' => 0,
-            'failed' => 0,
-        ];
-
-        User::query()
-            ->whereDoesntHave('quidaxAccount')
-            ->whereNull('deleted_at')
-            ->chunkById(100, function ($users) use (&$results) {
-                foreach ($users as $user) {
-                    try {
-                        $quidaxResult =
-                            $this->quidaxService->createQuidaxSubAccount($user);
-
-                        if (empty($quidaxResult['success'])) {
-                            $results['failed']++;
-
-                            continue;
-                        }
-
-                        $this->quidaxService->saveQuidaxData(
-                            $quidaxResult,
-                            $user
-                        );
-
-                        $results['registered']++;
-                    } catch (\Throwable $e) {
-                        $results['failed']++;
-
-                        \Illuminate\Support\Facades\Log::error(
-                            'Existing user Quidax registration failed',
-                            [
-                                'user_id' => $user->id,
-                                'error' => $e->getMessage(),
-                            ]
-                        );
-                    }
-                }
-            });
-
-        return $results;
-    }
-    public function authWithGoogle(array $requestData): bool|array
+    public function authWithGoogle(array $requestData): \Illuminate\Http\JsonResponse|bool|array
     {
         $payload = $this->verifyGoogleToken($requestData['id_token']);
 
@@ -486,7 +436,6 @@ class UserService
                 'device_token'    => $requestData['device_token'] ?? null,
                 'device_type'     => $requestData['device_type'] ?? null,
                 'device_id'       => $requestData['device_id'] ?? null,
-                'referral_code'   => $requestData['referral_code'] ?? null,
                 'account_type'    => 'google',
                 'has_completed_onboarding' => false,
             ];

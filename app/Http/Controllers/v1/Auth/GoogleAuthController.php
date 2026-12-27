@@ -36,13 +36,17 @@ class GoogleAuthController extends Controller
 
             $result = $this->userService->authWithGoogle($validatedData);
 
+            if ($result instanceof JsonResponse) {
+                return $result;
+            }
+
             return Utility::outputData(
                 $result['success'],
                 $result['message'],
                 $result['data'] ?? [],
                 $result['status_code']
             );
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             Log::error("Error during Google auth: " . $e->getMessage());
             return Utility::outputData(false, $e->getMessage(), [Utility::getExceptionDetails($e)], 500);
         }

@@ -60,7 +60,7 @@ class ReconcileSafeHavenWallets extends Command
         }
 
         // Filter to users who actually have a SafeHaven virtual account
-        $eligibleUserIds = DB::table('user_virtual_accounts')
+        $eligibleUserIds = DB::table('virtual_accounts')
             ->where('provider', 'safehaven')
             ->whereNotNull('account_number')
             ->whereIn('user_id', $candidateIds)
