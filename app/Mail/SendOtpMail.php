@@ -2,26 +2,22 @@
 
 namespace App\Mail;
 
+use App\Models\User;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 class SendOtpMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    /**
-     * Create a new message instance.
-     */
-
     public $otp;
+    public ?User $user;
 
-    public function __construct($otp)
+    public function __construct($otp, ?User $user = null)
     {
         $this->otp = $otp;
+        $this->user = $user;
     }
 
     public function build()
@@ -30,8 +26,9 @@ class SendOtpMail extends Mailable
             ->view('email.otp_code')
             ->with([
                 'otp' => $this->otp,
-                'appName' => config('app.name'),
-                'supportEmail' => config('mail.host'), // optional
+                'user' => $this->user,
+                'appName' => config('app.name', 'PayKing'),
+                'supportEmail' => config('mail.from.address', 'support@paykingweb.com'),
             ]);
     }
 }

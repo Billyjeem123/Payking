@@ -555,13 +555,13 @@ class UserService
             return Utility::outputData(false, 'Email not found. Please check and try again.', [], 404);
         }
 
-        $otp = rand(100000, 999999);
+        $otp = random_int(100000, 999999);
         Cache::put('verify_email_' . $email, $otp, now()->addMinutes(10));
 
         try {
-            Mail::to($email)->send(new SendOtpMail($otp));
-        } catch (\Exception $e) {
-            Log::error("Mail sending failed: " . $e->getMessage());
+            Mail::to($email)->send(new SendOtpMail($otp, $user));
+        } catch (\Throwable $e) {
+            Log::error("Mail sending failed for {$email}: " . $e->getMessage());
             return Utility::outputData(false, 'Failed to send OTP. Try again later.', [], 500);
         }
 

@@ -439,6 +439,7 @@ class GlobalRequest extends FormRequest
 
 
             case "resendEmailOTP":
+            case "resendEmailOtp":
                 $rules = [
                     'email' => 'required|email|exists:users,email',
                 ];
