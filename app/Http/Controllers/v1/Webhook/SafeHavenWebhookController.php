@@ -96,7 +96,7 @@ class SafeHavenWebhookController extends Controller
      | HTTP ENTRY POINT
      * ================================================================== */
 
-    public function safeHavenWebhook(Request $request): Response
+    public function handleWebhook(Request $request): Response
     {
         PaymentLogger::log('SafeHavenWebhookController@safeHavenWebhook entry', ['ip' => $request->ip()]);
 

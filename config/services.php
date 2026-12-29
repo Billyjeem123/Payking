@@ -36,6 +36,7 @@ return [
         'app_id' => env('DOJAH_APP_ID'),
         'secret_key' => env('DOJAH_SEC_KEY'),
         'public_key' => env('DOJAH_PUB_KEY'),
+        'webhook_secret' => env('DOJAH_WEBHOOK_SECRET'),
     ],
 
     'fcm' => [

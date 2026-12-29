@@ -89,6 +89,7 @@ class DojahTierOneKycProviderCompatibilityTest extends TestCase
         Notification::fake();
         Event::fake([UserVerifiedForNomba::class]);
 
+        config(['services.dojah.webhook_secret' => 'test-dojah-webhook-secret']);
         Settings::updateOrCreate(['key' => 'preferred_provider'], ['value' => 'safehaven']);
 
         $user = User::create([
@@ -125,7 +126,21 @@ class DojahTierOneKycProviderCompatibilityTest extends TestCase
             ],
         ];
 
-        $response = $this->postJson('/api/webhook/kyc', $payload);
+        $rawJson = json_encode($payload, JSON_UNESCAPED_SLASHES);
+        $signature = hash_hmac('sha256', $rawJson, 'test-dojah-webhook-secret');
+
+        $response = $this->call(
+            'POST',
+            '/api/webhook/kyc',
+            [],
+            [],
+            [],
+            [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_X_DOJAH_SIGNATURE' => $signature,
+            ],
+            $rawJson
+        );
 
         $response->assertStatus(200);
         $this->assertSame('verified', $user->fresh()->kyc_status);

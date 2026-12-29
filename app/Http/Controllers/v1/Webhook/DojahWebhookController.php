@@ -37,7 +37,15 @@ class DojahWebhookController extends Controller
     public function dojahWebhook(Request $request)
     {
         try {
+            // Verify Dojah webhook signature first (comment out this check only for local testing)
+            if ($unauthorizedResponse = $this->checkWebhookSignature($request)) {
+                return $unauthorizedResponse;
+            }
+
             $payload = $request->all();
+            if (empty($payload)) {
+                $payload = json_decode((string) $request->getContent(), true) ?? [];
+            }
             KycLogger::log("dojah webhook received", $payload);
 
             $provider = Utility::getSetting('preferred_provider');
@@ -597,5 +605,52 @@ class DojahWebhookController extends Controller
         return response('KYC abandoned, user can retry', 200);
     }
 
+    /**
+     * Guard wrapper for Dojah webhook signature verification.
+     * Returns a 401 response when verification fails, or null when valid.
+     */
+    protected function checkWebhookSignature(Request $request)
+    {
+        if (!self::verifyDojahSignature($request)) {
+            KycLogger::log('Unauthorized Dojah webhook attempt', [
+                'ip' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+            ]);
+
+            return response('Invalid signature', 401);
+        }
+
+        return null;
+    }
+
+    /**
+     * Verify Dojah webhook signature (X-Dojah-Signature HMAC-SHA256 over raw body).
+     */
+    public static function verifyDojahSignature(Request $request): bool
+    {
+        $receivedSignature = trim((string) $request->header('X-Dojah-Signature', ''));
+        $webhookSecret = trim((string) config('services.dojah.webhook_secret', ''));
+
+        if ($webhookSecret === '' || $receivedSignature === '') {
+            KycLogger::log('Dojah Webhook Denied: Missing webhook secret or X-Dojah-Signature header', [
+                'ip' => $request->ip(),
+            ]);
+
+            return false;
+        }
+
+        $expectedSignature = hash_hmac('sha256', (string) $request->getContent(), $webhookSecret);
+
+        if (!hash_equals($expectedSignature, $receivedSignature)) {
+            KycLogger::log('Dojah Webhook Denied: Invalid X-Dojah-Signature', [
+                'ip' => $request->ip(),
+                'received' => substr($receivedSignature, 0, 12) . '...',
+            ]);
+
+            return false;
+        }
+
+        return true;
+    }
 
 }
