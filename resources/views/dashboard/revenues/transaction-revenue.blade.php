@@ -6,9 +6,9 @@
             <div class="content">
                 <div class="container-fluid">
                     <div class="row mb-3">
-                        <div class="col-md-6">
-                            <h1 class="page-title text-dark">Transaction Log Overview</h1>
-                            <p class="text-muted">VTPass, Bank Transfers & Deposits Analysis</p>
+                        <div class="col-md-8">
+                            <h1 class="page-title text-dark">Transaction Charges &amp; Fee Revenue</h1>
+                            <p class="text-muted">Fee earnings and settled volume across all NGN services (Transfers, Deposits, Bills, Gift Cards &amp; Crypto-to-Cash)</p>
                         </div>
                     </div>
 
@@ -145,7 +145,6 @@
     </script>
 
     @push('scripts')
-        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
         <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
         <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
 

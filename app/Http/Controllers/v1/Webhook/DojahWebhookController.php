@@ -117,20 +117,12 @@ class DojahWebhookController extends Controller
 
     public function createVerifiedPaymentAccount($user, array $validatedData): void
     {
-        $preferredProvider = strtolower(Settings::get('preferred_provider'));
+        $preferredProvider = strtolower(trim((string) Settings::get('preferred_provider', '')));
 
         $providerConfig = [
             'nomba' => [
                 'trigger' => Settings::get('nomba_account_trigger', 'tier_1'),
                 'event'   => UserVerifiedForNomba::class,
-            ],
-            'korapay' => [
-                'trigger' => Settings::get('korapay_account_trigger', 'tier_1'),
-                'event'   => KoraPayAccountCreation::class,
-            ],
-            'paystack' => [
-                'trigger' => Settings::get('paystack_account_trigger', 'tier_1'),
-                'action'  => fn () => (new PaystackService())->buildPaymentAccount($user, $validatedData),
             ],
         ];
 
@@ -140,10 +132,7 @@ class DojahWebhookController extends Controller
             return;
         }
 
-        // Execute direct action (Paystack) or dispatch event (Nomba / KoraPay)
-        if (isset($config['action'])) {
-            $config['action']();
-        } elseif (isset($config['event'])) {
+        if (isset($config['event'])) {
             event(new $config['event']($user, $validatedData));
         }
     }
@@ -308,9 +297,22 @@ class DojahWebhookController extends Controller
      */
     protected function provisionVirtualAccount($user, array $entityData): void
     {
-        $preferredProvider = Settings::get('preferred_provider');
-        $validatedData = PaymentPayloadBuilder::build($preferredProvider, $user, $entityData);
-        $this->createVerifiedPaymentAccount($user, $validatedData);
+        try {
+            $preferredProvider = strtolower(trim((string) Settings::get('preferred_provider', '')));
+            if ($preferredProvider === '' || $preferredProvider === 'safehaven') {
+                return;
+            }
+
+            $validatedData = PaymentPayloadBuilder::build($preferredProvider, $user, $entityData);
+            if (!empty($validatedData)) {
+                $this->createVerifiedPaymentAccount($user, $validatedData);
+            }
+        } catch (\Throwable $e) {
+            KycLogger::log('Virtual account provisioning skipped during Tier 1 KYC', [
+                'user_id' => $user->id ?? null,
+                'msg'     => $e->getMessage(),
+            ]);
+        }
     }
 
 
@@ -556,7 +558,7 @@ class DojahWebhookController extends Controller
 
 
 
-    public function track(string $activity, string $description = null, array $properties = [])
+    public function track(string $activity, ?string $description = null, array $properties = [])
     {
         UserActivityLog::create([
             'user_id' => Auth::id() ?? $properties['user_id'] ?? null,
