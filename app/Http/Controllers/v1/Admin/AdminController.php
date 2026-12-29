@@ -1216,7 +1216,7 @@ class AdminController extends Controller
 
     private function loadUsersWithWallets()
     {
-        return User::select('id', 'first_name', 'email')
+        return User::select('id', 'first_name', 'last_name', 'email', 'phone')
             ->with('wallet')
             ->latest()
             ->get();
@@ -1244,27 +1244,35 @@ class AdminController extends Controller
     {
         $today = now()->startOfDay();
 
-        # Get total internal deposit
-        $walletFundingTotal = TransactionLog::where('category', 'deposit')
+        # Get total internal deposit (settled NGN deposits & manual admin top-ups)
+        $walletFundingTotal = TransactionLog::ngnCurrency()
+            ->whereIn('status', TransactionLog::SETTLED_STATUSES)
+            ->whereIn('category', ['deposit', 'top_up', 'admin_credit'])
             ->sum('amount');
 
         # Get today's internal deposit
-        $walletFundingToday = TransactionLog::where('category', 'deposit')
+        $walletFundingToday = TransactionLog::ngnCurrency()
+            ->whereIn('status', TransactionLog::SETTLED_STATUSES)
+            ->whereIn('category', ['deposit', 'top_up', 'admin_credit'])
             ->where('created_at', '>=', $today)
             ->sum('amount');
 
-        $externalFundingTotal = TransactionLog::where('category', 'external_bank_deposit')
+        $externalFundingTotal = TransactionLog::ngnCurrency()
+            ->whereIn('status', TransactionLog::SETTLED_STATUSES)
+            ->where('category', 'external_bank_deposit')
             ->sum('amount');
 
         # Get today's external deposit
-        $externalFundingToday = TransactionLog::where('category', 'external_bank_deposit')
+        $externalFundingToday = TransactionLog::ngnCurrency()
+            ->whereIn('status', TransactionLog::SETTLED_STATUSES)
+            ->where('category', 'external_bank_deposit')
             ->where('created_at', '>=', $today)
             ->sum('amount');
 
         # Count pending & failed
         $pendingCount = TransactionLog::where('status', 'pending')->count();
         $failedCount = TransactionLog::where('status', 'failed')->count();
-        $users =  $this->loadUsersWithWallets();
+        $users = $this->loadUsersWithWallets();
 
         return [
             'wallet_funding_total' => $walletFundingTotal,

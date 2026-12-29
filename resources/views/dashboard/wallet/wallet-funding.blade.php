@@ -83,6 +83,32 @@
 
 
 
+                    <!-- Feedback Alerts -->
+                    @if (session('success'))
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            {{ session('success') }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    @endif
+
+                    @if (session('error'))
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            {{ session('error') }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    @endif
+
+                    @if ($errors->any())
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <ul class="mb-0">
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    @endif
+
                     <!-- Main Funding Form -->
                     <div class="row">
                         <div class="col-lg-8">
@@ -93,12 +119,11 @@
                                 <div class="card-body">
                                     <form id="walletFundingForm" method="POST" action="{{ route('admin.wallet.fund') }}">
                                         @csrf
-                                        <input type="hidden" name="user_id" id="user_id_hidden">
-                                    <!-- User Selection -->
+                                        <!-- User Selection -->
                                         <div class="row mb-3">
                                             <div class="col-md-12">
-                                                <label for="userSelect" class="form-label">Or Select User</label>
-                                                <select class="form-select select2-customer" id="userSelect" name="user_id" style="width: 100%">
+                                                <label for="userSelect" class="form-label">Select User</label>
+                                                <select class="form-select select2-customer" id="userSelect" name="user_id" style="width: 100%" required>
                                                     <option value="">Choose user...</option>
                                                 </select>
                                             </div>
@@ -129,46 +154,43 @@
                                             <!-- Amount -->
                                             <div class="col-md-4">
                                                 <label for="fundingAmount" class="form-label">Funding Amount (₦)</label>
-                                                <input type="number" class="form-control" id="fundingAmount" name="amount" placeholder="0.00" step="0.01" min="1">
+                                                <input type="number" class="form-control" id="fundingAmount" name="amount" value="{{ old('amount') }}" placeholder="0.00" step="0.01" min="1" required>
                                             </div>
 
                                             <!-- Type: Credit or Debit -->
                                             <div class="col-md-4">
                                                 <label for="transactionType" class="form-label">Type</label>
-                                                <select class="form-select" id="transactionType" name="transaction_type">
-                                                <option value="">Select Type</option>
-                                                    <option value="credit">Credit</option>
-                                                    <option value="debit">Debit</option>
+                                                <select class="form-select" id="transactionType" name="transaction_type" required>
+                                                    <option value="">Select Type</option>
+                                                    <option value="credit" {{ old('transaction_type') === 'credit' ? 'selected' : '' }}>Credit</option>
+                                                    <option value="debit" {{ old('transaction_type') === 'debit' ? 'selected' : '' }}>Debit</option>
                                                 </select>
                                             </div>
 
                                             <!-- Funding/Action Type -->
                                             <div class="col-md-4">
                                                 <label for="fundingType" class="form-label">Action</label>
-                                                <select class="form-select" id="fundingType" name="funding_type" disabled>
+                                                <select class="form-select" id="fundingType" name="funding_type" disabled required>
                                                     <option value="">Select Type First</option>
                                                 </select>
                                             </div>
                                         </div>
 
-
-
                                         <!-- Admin Notes -->
                                         <div class="mb-3">
-                                            <label for="adminNotes" class="form-label">Description </label>
-                                            <textarea class="form-control"  name="description" id="adminNotes" rows="3" placeholder="Enter funding description..."></textarea>
+                                            <label for="adminNotes" class="form-label">Description</label>
+                                            <textarea class="form-control" name="description" id="adminNotes" rows="3" placeholder="Enter funding description...">{{ old('description') }}</textarea>
                                         </div>
 
                                         <!-- Funding Options -->
                                         <div class="row mb-4">
                                             <div class="col-12">
                                                 <div class="form-check">
-                                                    <input class="form-check-input" type="checkbox" name="send_notification" id="sendNotification" checked>
+                                                    <input class="form-check-input" type="checkbox" name="send_notification" id="sendNotification" value="1" checked>
                                                     <label class="form-check-label" for="sendNotification">
                                                         Send email notification to user
                                                     </label>
                                                 </div>
-
                                             </div>
                                         </div>
 
@@ -181,7 +203,6 @@
                                                 <button type="button" class="btn btn-secondary btn-lg me-2" onclick="clearForm()">
                                                     <i class="uil-refresh"></i> Clear Form
                                                 </button>
-
                                             </div>
                                         </div>
                                     </form>
@@ -284,65 +305,31 @@
     </style>
 
     @push('scripts')
-
-
-        <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-        <!-- JavaScript Section -->
         <script>
             $(document).ready(function() {
                 const users = @json($stats['users']);
+                const oldUserId = @json(old('user_id'));
+                const oldFundingType = @json(old('funding_type'));
 
-                // 1. Populate dropdown
                 const userSelect = $('#userSelect');
                 users.forEach(user => {
-                    const option = new Option(`${user.first_name} - ${user.email}`, user.id, false, false);
+                    const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ') || 'User';
+                    const isSelected = oldUserId && String(oldUserId) === String(user.id);
+                    const option = new Option(`${fullName} - ${user.email}`, user.id, isSelected, isSelected);
                     userSelect.append(option);
                 });
 
-                // 2. Initialize Select2
                 $('.select2-customer').select2({
                     placeholder: "Choose user...",
-                    allowClear: true,
-                    theme: 'bootstrap-5' // Optional: if you are using the Select2 Bootstrap 5 theme
+                    allowClear: true
                 });
 
-                // 3. Handle selection using Select2's change event
-                $('#userSelect').on('change', function () {
-                    const selectedValue = $(this).val();
-
-                    if (selectedValue) {
-                        $('#selectedUserInfo').show();
-                        $('#walletInfo').show();
-                        updateWalletInfo(selectedValue);
-                    } else {
-                        $('#selectedUserInfo').hide();
-                        $('#walletInfo').hide();
-                    }
-                });
-
-                function updateWalletInfo(userId) {
-                    const selectedUser = users.find(u => u.id == userId);
-
-                    if (selectedUser) {
-                        const wallet = selectedUser.wallet || {};
-
-                        document.getElementById('selectedUserName').textContent = selectedUser.first_name;
-                        document.getElementById('selectedUserEmail').textContent = selectedUser.email;
-
-                        document.getElementById('walletId').textContent = wallet.id ? '#' + wallet.id : '—';
-                        document.getElementById('currentBalance').textContent = '₦' + Number(wallet.amount || 0).toLocaleString();
-                        document.getElementById('lockedAmount').textContent = '₦' + Number(wallet.locked_amount || 0).toLocaleString();
-
-                        const available = (Number(wallet.amount || 0) - Number(wallet.locked_amount || 0)).toFixed(2);
-                        document.getElementById('availableBalance').textContent = '₦' + Number(available).toLocaleString();
-
-                        document.getElementById('walletStatus').textContent = wallet.status || 'N/A';
-                        document.getElementById('walletStatus').className = 'badge ' + getStatusBadgeClass(wallet.status);
-                        document.getElementById('lastUpdated').textContent = wallet.updated_at
-                            ? new Date(wallet.updated_at).toLocaleString()
-                            : '—';
-                    }
+                function formatNaira(value) {
+                    return '₦' + Number(value || 0).toLocaleString(undefined, {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2
+                    });
                 }
 
                 function getStatusBadgeClass(status) {
@@ -353,47 +340,101 @@
                         default: return 'bg-secondary';
                     }
                 }
-            });
-        </script>
 
+                function updateWalletInfo(userId) {
+                    const selectedUser = users.find(u => String(u.id) === String(userId));
 
-        <script>
-            const fundingType = document.getElementById('fundingType');
-            const transactionType = document.getElementById('transactionType');
+                    if (selectedUser) {
+                        const wallet = selectedUser.wallet || {};
+                        const fullName = [selectedUser.first_name, selectedUser.last_name].filter(Boolean).join(' ') || '—';
 
-            const creditOptions = [
-                { value: 'top_up', text: 'Top-up' },
-            ];
+                        document.getElementById('selectedUserName').textContent = fullName;
+                        document.getElementById('selectedUserEmail').textContent = selectedUser.email || '—';
+                        document.getElementById('selectedUserPhone').textContent = selectedUser.phone || 'N/A';
 
-            const debitOptions = [
-                { value: 'admin_reversal', text: 'Remove Transaction (Error Reversal)' },
-            ];
+                        document.getElementById('walletId').textContent = wallet.id ? '#' + wallet.id : '—';
+                        document.getElementById('currentBalance').textContent = formatNaira(wallet.amount);
+                        document.getElementById('lockedAmount').textContent = formatNaira(wallet.locked_amount);
 
-            transactionType.addEventListener('change', function () {
-                fundingType.innerHTML = ''; // Clear old options
-                const selected = this.value;
+                        const available = Number(wallet.amount || 0) - Number(wallet.locked_amount || 0);
+                        document.getElementById('availableBalance').textContent = formatNaira(available);
 
-                if (selected === 'credit') {
-                    fundingType.disabled = false;
-                    creditOptions.forEach(opt => {
-                        fundingType.appendChild(new Option(opt.text, opt.value));
-                    });
-                } else if (selected === 'debit') {
-                    fundingType.disabled = false;
-                    debitOptions.forEach(opt => {
-                        fundingType.appendChild(new Option(opt.text, opt.value));
-                    });
-                } else {
-                    fundingType.disabled = true;
-                    fundingType.appendChild(new Option('Select Type First', ''));
+                        document.getElementById('walletStatus').textContent = wallet.status || 'Not Created';
+                        document.getElementById('walletStatus').className = 'badge ' + getStatusBadgeClass(wallet.status);
+                        document.getElementById('lastUpdated').textContent = wallet.updated_at
+                            ? new Date(wallet.updated_at).toLocaleString()
+                            : '—';
+                    }
                 }
-            });
 
-            document.getElementById('userSelect').addEventListener('change', function () {
-                const selectedValue = this.value;
-                document.getElementById('user_id_hidden').value = selectedValue;
-            });
+                $('#userSelect').on('change', function () {
+                    const selectedValue = $(this).val();
 
+                    if (selectedValue) {
+                        $('#selectedUserInfo').show();
+                        $('#walletInfo').show();
+                        $('#noWalletInfo').hide();
+                        updateWalletInfo(selectedValue);
+                    } else {
+                        $('#selectedUserInfo').hide();
+                        $('#walletInfo').hide();
+                        $('#noWalletInfo').show();
+                    }
+                });
+
+                const fundingType = document.getElementById('fundingType');
+                const transactionType = document.getElementById('transactionType');
+
+                const creditOptions = [
+                    { value: 'top_up', text: 'Top-up' },
+                ];
+
+                const debitOptions = [
+                    { value: 'admin_reversal', text: 'Remove Transaction (Error Reversal)' },
+                ];
+
+                function syncFundingTypeOptions(selectedType, preferredValue) {
+                    fundingType.innerHTML = '';
+
+                    if (selectedType === 'credit') {
+                        fundingType.disabled = false;
+                        creditOptions.forEach(opt => {
+                            const isSelected = preferredValue ? preferredValue === opt.value : true;
+                            fundingType.appendChild(new Option(opt.text, opt.value, isSelected, isSelected));
+                        });
+                    } else if (selectedType === 'debit') {
+                        fundingType.disabled = false;
+                        debitOptions.forEach(opt => {
+                            const isSelected = preferredValue ? preferredValue === opt.value : true;
+                            fundingType.appendChild(new Option(opt.text, opt.value, isSelected, isSelected));
+                        });
+                    } else {
+                        fundingType.disabled = true;
+                        fundingType.appendChild(new Option('Select Type First', ''));
+                    }
+                }
+
+                transactionType.addEventListener('change', function () {
+                    syncFundingTypeOptions(this.value, null);
+                });
+
+                if (oldUserId) {
+                    $('#userSelect').trigger('change');
+                }
+                if (transactionType.value) {
+                    syncFundingTypeOptions(transactionType.value, oldFundingType);
+                }
+
+                window.clearForm = function () {
+                    const form = document.getElementById('walletFundingForm');
+                    if (form) {
+                        form.reset();
+                    }
+                    $('#userSelect').val(null).trigger('change');
+                    transactionType.value = '';
+                    syncFundingTypeOptions('', null);
+                };
+            });
         </script>
     @endpush
 @endsection

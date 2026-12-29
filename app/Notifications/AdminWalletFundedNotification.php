@@ -48,14 +48,14 @@ class AdminWalletFundedNotification extends Notification
 
         return (new MailMessage)
             ->subject($title)
-            ->greeting("Hello {$this->user->name},")
+            ->greeting('Hello ' . ($this->user->first_name ?? 'there') . ',')
             ->markdown('email.alert_user_wallet_transaction', [
                 'user' => $this->user,
                 'amount' => $this->amount,
                 'reference' => $this->reference,
                 'transactionType' => $this->transactionType,
-                'walletBalance' => $this->user->wallet->amount,
-                'description' => $this->description,
+                'walletBalance' => $this->user->wallet->amount ?? 0,
+                'description' => $this->description ?? '',
             ]);
     }
 
