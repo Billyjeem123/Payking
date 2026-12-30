@@ -46,9 +46,6 @@
                                 <h3 class="mb-0 text-white">{{ $user->first_name }} {{ $user->last_name }}</h3>
                                 <span class="badge bg-secondary">{{ '@' . $user->username }}</span>
                                 <span class="badge bg-info text-dark">{{ ucfirst($user->role) }}</span>
-                                <a href="{{ route('crypto.users.wallets.show', $user->id) }}" class="btn btn-sm btn-warning ms-auto">
-                                    <i class="uil-bitcoin me-1"></i> Quidax &amp; Crypto Wallets
-                                </a>
                             </div>
                             <p class="mb-3 opacity-75 small">{{ $user->email }} &bull; {{ $user->phone }}</p>
 
@@ -61,8 +58,8 @@
                                 </div>
                                 <div class="col-6 col-md-3">
                                     <div class="stat-pill text-center">
-                                        <h5 class="mb-0 text-white">{{ $user->virtual_cards ? '1' : '0' }}</h5>
-                                        <small class="opacity-75">Virtual Cards</small>
+                                        <h5 class="mb-0 text-white">{{ $user->virtual_accounts ? $user->virtual_accounts->count() : 0 }}</h5>
+                                        <small class="opacity-75">Virtual Accounts</small>
                                     </div>
                                 </div>
                                 <div class="col-6 col-md-3">
@@ -142,7 +139,7 @@
                         <li class="nav-item" role="presentation">
                             <button class="nav-link" id="wallet-tab" data-bs-toggle="tab" data-bs-target="#wallet"
                                     type="button" role="tab">
-                                <i class="fas fa-wallet me-1"></i> Wallet & Cards
+                                <i class="fas fa-wallet me-1"></i> Wallet &amp; Accounts
                             </button>
                         </li>
                         <li class="nav-item" role="presentation">
@@ -861,36 +858,6 @@
                                             </div>
                                         </div>
                                     </div>
-
-                                    @if($user->usdtWallet)
-                                        <div class="card">
-                                            <div class="card-header">
-                                                <h5 class="mb-0">USDT Account</h5>
-                                            </div>
-                                            <div class="card-body">
-                                                <div class="info-item">
-                                                    <div class="info-label">USDT Address</div>
-                                                    <div class="info-value">{{ $user->usdtWallet->address }}</div>
-                                                </div>
-                                                <div class="info-item">
-                                                    <div class="info-label">Network</div>
-                                                    <div class="info-value">{{ $user->usdtWallet->network }}</div>
-                                                </div>
-                                                <div class="info-item">
-                                                    <div class="info-label">Balance</div>
-                                                    <div class="info-value">{{ $user->usdtWallet->balance }}</div>
-                                                </div>
-                                                <div class="info-item">
-                                                    <div class="info-label">Status</div>
-                                                    <div class="info-value">{{ $user->usdtWallet->status }}</div>
-                                                </div>
-                                                <div class="info-item mb-0">
-                                                    <div class="info-label">Mode</div>
-                                                    <div class="info-value">{{ $user->usdtWallet->mode }}</div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    @endif
                                 </div>
 
                                 <div class="col-md-6">

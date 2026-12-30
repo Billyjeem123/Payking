@@ -699,7 +699,7 @@ class AdminController extends Controller
 
     public function UserFullInformation($user_id)
     {
-        $user = User::with('kyc', 'activity_logs', 'virtual_accounts', 'virtual_cards', 'wallet','usdtWallet')->find($user_id);
+        $user = User::with('kyc', 'activity_logs', 'virtual_accounts', 'wallet')->find($user_id);
 
         if (!$user) {
             abort(404, 'User not found');

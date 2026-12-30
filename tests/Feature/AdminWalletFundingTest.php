@@ -49,6 +49,12 @@ class AdminWalletFundingTest extends TestCase
                     $table->string('phone')->nullable();
                     $table->string('pin')->nullable();
                     $table->string('username')->nullable();
+                    $table->string('account_level')->default('tier_1');
+                    $table->string('role')->default('user');
+                    $table->string('account_type')->default('email');
+                    $table->boolean('is_active')->default(true);
+                    $table->boolean('is_ban')->default(false);
+                    $table->boolean('is_account_restricted')->default(false);
                     $table->rememberToken();
                     $table->softDeletes();
                     $table->timestamps();
@@ -191,6 +197,28 @@ class AdminWalletFundingTest extends TestCase
                     $table->timestamps();
                 });
             }
+
+            if (!Schema::hasTable('kyc')) {
+                Schema::create('kyc', function (Blueprint $table) {
+                    $table->id();
+                    $table->unsignedBigInteger('user_id');
+                    $table->string('tier')->nullable();
+                    $table->string('status')->nullable();
+                    $table->timestamps();
+                });
+            }
+
+            if (!Schema::hasTable('virtual_accounts')) {
+                Schema::create('virtual_accounts', function (Blueprint $table) {
+                    $table->id();
+                    $table->unsignedBigInteger('user_id');
+                    $table->string('account_name')->nullable();
+                    $table->string('bank_name')->nullable();
+                    $table->string('account_number')->nullable();
+                    $table->string('provider')->default('safehaven');
+                    $table->timestamps();
+                });
+            }
         }
     }
 
@@ -324,5 +352,40 @@ class AdminWalletFundingTest extends TestCase
         $wallet->refresh();
         $this->assertSame('3000.00', number_format((float) $wallet->amount, 2, '.', ''));
         Notification::assertNothingSent();
+    }
+
+    public function test_admin_can_view_user_full_information_page_without_removed_card_or_usdt_relations(): void
+    {
+        $admin = Admin::create([
+            'first_name' => 'Super',
+            'last_name' => 'Admin',
+            'email' => 'info-admin@payking.test',
+            'password' => bcrypt('secret123'),
+            'role' => 'super-admin',
+            'is_active' => true,
+        ]);
+
+        $user = User::create([
+            'first_name' => 'Ngozi',
+            'last_name' => 'Eze',
+            'email' => 'ngozi@payking.test',
+            'phone' => '08011223344',
+            'password' => bcrypt('secret123'),
+            'account_level' => 'tier_1',
+        ]);
+
+        Wallet::create([
+            'user_id' => $user->id,
+            'amount' => '8500.00',
+            'locked_amount' => '0.00',
+            'status' => 'active',
+        ]);
+
+        $response = $this->actingAs($admin, 'admin')
+            ->get("/admin/user-management/{$user->id}");
+
+        $response->assertStatus(200)
+            ->assertSee('Ngozi Eze')
+            ->assertSee('Virtual Accounts');
     }
 }
