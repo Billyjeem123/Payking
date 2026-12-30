@@ -366,6 +366,11 @@ class User extends Authenticatable
             ->select('id','user_id', 'account_name', 'bank_name', 'account_number', 'provider');
     }
 
+    public function provider_virtual_accounts()
+    {
+        return $this->hasMany(VirtualAccount::class, 'user_id');
+    }
+
 
     public function referralsMade()
     {

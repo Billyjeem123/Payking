@@ -42,11 +42,18 @@ class SafeHavenTransferController extends Controller
         $this->revenueSweepService = $revenueSweepService;
     }
 
-    public function transferToBank(SafeHavenTransferRequest $request)
+    public function transferToBank($request = null)
     {
         Utility::ensureIsNotRateLimited();
 
-        $validated = $request->validated();
+        if (is_array($request)) {
+            $validated = $request;
+        } elseif ($request instanceof SafeHavenTransferRequest) {
+            $validated = $request->validated();
+        } else {
+            $validated = app(SafeHavenTransferRequest::class)->validated();
+        }
+
         $result = $this->processTransfer($validated);
         $isSuccess = $result['success'] ?? $result['status'] ?? false;
 
@@ -150,7 +157,7 @@ class SafeHavenTransferController extends Controller
 
             # 1b. Guard: if a BillVault user's Nomba -> SafeHaven balance migration failed/is still pending,
             # return a friendly message before hitting SafeHaven with an unfunded sub-account.
-            $shouldAutoSweep = filter_var(Settings::get('should_sweep', false), FILTER_VALIDATE_BOOLEAN);
+            $shouldAutoSweep = filter_var(Settings::get('should_sweep', true), FILTER_VALIDATE_BOOLEAN);
             if (
                 config('app.name') === 'BillVault'
                 && !$shouldAutoSweep
@@ -276,9 +283,11 @@ class SafeHavenTransferController extends Controller
                     }
 
                     $startingBalance = bcadd((string) $wallet->amount, '0', 2);
+                    $lockedAmount = bcadd((string) ($wallet->locked_amount ?? '0'), '0', 2);
+                    $availableBalance = bcsub($startingBalance, $lockedAmount, 2);
 
-                    if (bccomp($startingBalance, $requiredBalance, 2) < 0) {
-                        $shortfall = bcsub($requiredBalance, $startingBalance, 2);
+                    if (bccomp($availableBalance, $requiredBalance, 2) < 0) {
+                        $shortfall = bcsub($requiredBalance, $availableBalance, 2);
                         $formattedRequired = number_format((float) $requiredBalance, 2);
                         $formattedShortfall = number_format((float) $shortfall, 2);
 
@@ -291,14 +300,9 @@ class SafeHavenTransferController extends Controller
                     $balanceAfterTransfer = bcsub($startingBalance, $normalizedAmount, 2);
                     $balanceAfterTotal = bcsub($startingBalance, $totalAmount, 2);
 
-                    #  Atomic wallet debit with affected-row verification (no raw SQL concatenation)
-                    $affected = Wallet::where('id', $wallet->id)
-                        ->where('amount', '>=', $requiredBalance)
-                        ->decrement('amount', (float) $totalAmount);
-
-                    if ($affected !== 1) {
-                        throw new HttpException(422, "Insufficient wallet balance");
-                    }
+                    #  Exact decimal debit under row lock
+                    $wallet->amount = $balanceAfterTotal;
+                    $wallet->save();
 
                     #  Create pending logs inside transaction
                     $transaction = $this->createTransactionLog($user, [
@@ -371,17 +375,29 @@ class SafeHavenTransferController extends Controller
                 ];
             }
 
-            $statusCode = $response['statusCode'] ?? 500;
+            $statusCode = isset($response['statusCode']) ? (int) $response['statusCode'] : 500;
+            $responseData = is_array($response['data'] ?? null) ? $response['data'] : [];
+            $providerStatus = strtolower(trim((string) ($responseData['status'] ?? '')));
+            $providerResponseCode = trim((string) ($responseData['responseCode'] ?? ($response['responseCode'] ?? '')));
+            $isReversed = !empty($responseData['isReversed']);
+
+            $isDefinitiveRejection = in_array($statusCode, [400, 422], true)
+                || (in_array($statusCode, [200, 201], true) && ($providerStatus === 'failed' || $isReversed));
+
+            $isConfirmedSuccess = in_array($statusCode, [200, 201], true)
+                && $providerStatus === 'completed'
+                && $providerResponseCode === '00'
+                && !$isReversed;
 
             # =========================================================================
             # PHASE 3: POST-DISPATCH STATE RESOLUTION (Fast DB Transaction)
             # =========================================================================
             try {
-                #  3A. Hard Rejection by Provider (4xx Client Errors) -> Idempotent Locked Refund
-                if (in_array($statusCode, [400, 401, 403, 422], true)) {
+                #  3A. Hard Rejection by Provider (400/422 or explicit Failed/Reversed status) -> Idempotent Locked Refund
+                if ($isDefinitiveRejection) {
                     $errorData = $response ?? ['message' => 'Transfer rejected by provider'];
 
-                    DB::transaction(function () use ($user, $totalAmount, $transaction, $errorData) {
+                    DB::transaction(function () use ($user, $totalAmount, $transaction, $safeHavenTransaction, $errorData) {
                         $lockedTx = TransactionLog::whereKey($transaction->id)->lockForUpdate()->first();
                         if (!$lockedTx || $lockedTx->status !== 'pending') {
                             return;
@@ -389,10 +405,20 @@ class SafeHavenTransferController extends Controller
 
                         $lockedWallet = Wallet::where('user_id', $user->id)->lockForUpdate()->first();
                         if ($lockedWallet) {
-                            $lockedWallet->increment('amount', (float) $totalAmount);
-                            $this->updateTransactionFailed($lockedTx, $errorData, (float) $lockedWallet->fresh()->amount);
+                            $restoredBalance = bcadd((string) $lockedWallet->amount, $totalAmount, 2);
+                            $lockedWallet->amount = $restoredBalance;
+                            $lockedWallet->save();
+                            $this->updateTransactionFailed($lockedTx, $errorData, (float) $restoredBalance);
                         } else {
                             $this->updateTransactionFailed($lockedTx, $errorData);
+                        }
+
+                        if ($safeHavenTransaction) {
+                            $safeHavenTransaction->update([
+                                'status' => 'failed',
+                                'response_code' => $errorData['data']['responseCode'] ?? $errorData['responseCode'] ?? null,
+                                'response_message' => $errorData['data']['responseMessage'] ?? $errorData['message'] ?? null,
+                            ]);
                         }
                     });
 
@@ -400,14 +426,14 @@ class SafeHavenTransferController extends Controller
 
                     return [
                         'success' => false,
-                        'message' => $errorData['message'] ?? $errorData['error'] ?? 'Transfer failed. Please try again.',
+                        'message' => $errorData['data']['responseMessage'] ?? $errorData['message'] ?? $errorData['error'] ?? 'Transfer failed. Please try again.',
                         'data' => [],
                         'status_code' => 422,
                     ];
                 }
 
-                #  3B. Ambiguous/Provider Server Error (5xx or Timeouts) -> Mark Processing (No Refund)
-                if (!$response || $statusCode != 200) {
+                #  3B. Ambiguous / Pending / Provider Auth or Server Error (202, Pending, 401/403, 5xx, Timeouts) -> Mark Processing (No Refund)
+                if (!$response || !$isConfirmedSuccess) {
                     $errorData = $response ?? ['message' => 'No response received from SafeHaven'];
 
                     $transaction->update([
@@ -426,8 +452,7 @@ class SafeHavenTransferController extends Controller
                     ];
                 }
 
-                #  3C. Transfer Successfully Executed -> Finalize Success Logs
-                $responseData = $response['data'] ?? [];
+                #  3C. Transfer Confirmed Completed -> Finalize Success Logs
 
                 DB::transaction(function () use (
                     $transaction,
@@ -530,7 +555,7 @@ class SafeHavenTransferController extends Controller
     }
 
 
-    private function updateTransactionFailed($transaction, $errorMessage, float $currentBalance = null): void
+    private function updateTransactionFailed($transaction, $errorMessage, ?float $currentBalance = null): void
     {
         $walletBalance = $currentBalance ?? $transaction->wallet->fresh()->amount;
 
@@ -598,7 +623,7 @@ class SafeHavenTransferController extends Controller
         ]);
     }
 
-    private function performFraudChecks(User $sender, float $amount, string $identifier = null): void
+    private function performFraudChecks(User $sender, float $amount, ?string $identifier = null): void
     {
         $fraudCheck = $this->fraudDetection->checkTransaction($sender, $amount, 'debit', [
             'recipient' => $identifier
@@ -801,7 +826,10 @@ class SafeHavenTransferController extends Controller
             }
         }
 
-        if (!$user->virtual_accounts || $user->virtual_accounts->isEmpty()) {
+        $shouldAutoSweep = filter_var(Settings::get('should_sweep', true), FILTER_VALIDATE_BOOLEAN);
+        $hasUserVirtualAccount = $user->virtual_accounts && !$user->virtual_accounts->isEmpty();
+
+        if (!$shouldAutoSweep && !$hasUserVirtualAccount) {
             return [
                 'success' => false,
                 'message' => 'User virtual account not found',
@@ -809,10 +837,18 @@ class SafeHavenTransferController extends Controller
             ];
         }
 
+        if ($shouldAutoSweep && empty($this->service->default_account) && !$hasUserVirtualAccount) {
+            return [
+                'success' => false,
+                'message' => 'SafeHaven debit account is not configured',
+                'status_code' => 422,
+            ];
+        }
+
         $targetAccount = (string) ($data['account_number'] ?? '');
 
         # Block self-transfer across ALL of the user's virtual accounts
-        $isOwnAccount = $user->virtual_accounts->contains('account_number', $targetAccount)
+        $isOwnAccount = ($hasUserVirtualAccount && $user->virtual_accounts->contains('account_number', $targetAccount))
             || $user->allVirtualAccounts()->where('account_number', $targetAccount)->exists();
 
         if ($isOwnAccount) {

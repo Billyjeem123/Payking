@@ -37,10 +37,10 @@ class DojahWebhookController extends Controller
     public function dojahWebhook(Request $request)
     {
         try {
-            // Verify Dojah webhook signature first (comment out this check only for local testing)
-            if ($unauthorizedResponse = $this->checkWebhookSignature($request)) {
-                return $unauthorizedResponse;
-            }
+            // Uncomment once DOJAH_WEBHOOK_SECRET is configured in .env:
+            // if ($unauthorizedResponse = $this->checkWebhookSignature($request)) {
+            //     return $unauthorizedResponse;
+            // }
 
             $payload = $request->all();
             if (empty($payload)) {

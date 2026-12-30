@@ -49,9 +49,22 @@ class SafeHavenController extends Controller
     }
 
 
-    public function resolveAccount(Request $request)
+    public function resolveAccount($request = null)
     {
-        $data = $request->all();
+        if (is_array($request)) {
+            $data = $request;
+        } elseif ($request instanceof Request) {
+            $data = $request->validate([
+                'account_number' => 'required|string|size:10',
+                'bank_code' => 'required|string|max:10',
+            ]);
+        } else {
+            $data = request()->validate([
+                'account_number' => 'required|string|size:10',
+                'bank_code' => 'required|string|max:10',
+            ]);
+        }
+
         return response()->json(
             $this->service->resolveAccountNumber($data)
         );

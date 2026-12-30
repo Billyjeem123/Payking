@@ -41,7 +41,7 @@ class SafeHavenOutboundSubsidizationService
         ]);
 
         // CHECK 1: Early exit if Auto Sweep is active (consistent boolean parsing)
-        $shouldAutoSweep = filter_var(Settings::get('should_sweep', false), FILTER_VALIDATE_BOOLEAN);
+        $shouldAutoSweep = filter_var(Settings::get('should_sweep', true), FILTER_VALIDATE_BOOLEAN);
 
         if ($shouldAutoSweep) {
             PaymentLogger::log('[OUTBOUND-SUBSIDY] Auto sweep enabled - skipping master subsidization & user-level charges', [
@@ -182,7 +182,7 @@ class SafeHavenOutboundSubsidizationService
      */
     public function retryFailedSubsidy(TransactionLog $transaction): array
     {
-        if (filter_var(Settings::get('should_sweep', false), FILTER_VALIDATE_BOOLEAN)) {
+        if (filter_var(Settings::get('should_sweep', true), FILTER_VALIDATE_BOOLEAN)) {
             return ['success' => false, 'status' => 'handled_by_auto_sweep', 'message' => 'Auto-sweep is enabled.'];
         }
 

@@ -70,7 +70,7 @@ class SafeHavenSettlementService
 
         try {
             # 1. Respect global auto-sweep configuration.
-            if (filter_var(Settings::get('should_sweep', false), FILTER_VALIDATE_BOOLEAN)) {
+            if (filter_var(Settings::get('should_sweep', true), FILTER_VALIDATE_BOOLEAN)) {
                 $this->log('info', '[SAFEHAVEN-SETTLEMENT-FLOW] Step 2: Auto-sweep is enabled. Manual sweep skipped.', [
                     'status'       => 'skipped_auto_sweep',
                     'service_type' => $serviceType,
@@ -256,7 +256,7 @@ class SafeHavenSettlementService
             'service_type'   => $serviceType,
         ]);
 
-        if (filter_var(Settings::get('should_sweep', false), FILTER_VALIDATE_BOOLEAN)) {
+        if (filter_var(Settings::get('should_sweep', true), FILTER_VALIDATE_BOOLEAN)) {
            ReconcileLogger::log("[SAFEHAVEN-RETRY-SKIPPED] Retry skipped because global auto-sweep is enabled.", [
                 'transaction_id' => $transactionId,
                 'service_type'   => $serviceType,

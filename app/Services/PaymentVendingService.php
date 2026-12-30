@@ -120,14 +120,13 @@ class PaymentVendingService
 
     public function preferredPaymentProvider(): string
     {
-        $provider = Settings::get('preferred_provider');
+        $provider = strtolower(trim((string) Settings::get('preferred_provider', '')));
 
         $supportedProviders = array_keys(self::VENDING_SERVICES);
 
-
         return in_array($provider, $supportedProviders, true)
             ? $provider
-            : 'redbiller';
+            : 'safehaven';
     }
 
     /**

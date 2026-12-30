@@ -43,16 +43,51 @@ class SafeHavenApiService
         $now = time();
 
         $payload = [
-            'iss' => getenv('APP_URL'),
+            'iss' => config('app.url'),
             'sub' => $this->clientId,
             'aud' => $this->baseUrl,
             'iat' => $now,
             'exp' => $now + 300,
         ];
 
-        $privateKey = file_get_contents(storage_path('keys/privatekey.pem'));
+        $privateKey = $this->resolvePrivateKey();
 
         return JWT::encode($payload, $privateKey, 'RS256');
+    }
+
+    private function resolvePrivateKey(): string
+    {
+        $defaultKeyPath = storage_path('keys/privatekey.pem');
+        if (is_file($defaultKeyPath) && is_readable($defaultKeyPath)) {
+            $contents = file_get_contents($defaultKeyPath);
+            if (is_string($contents) && trim($contents) !== '') {
+                return $contents;
+            }
+        }
+
+        $configured = trim((string) $this->privateKey);
+        if ($configured === '') {
+            throw new \RuntimeException('SafeHaven private key is not configured.');
+        }
+
+        if (is_file($configured) && is_readable($configured)) {
+            $contents = file_get_contents($configured);
+            if (is_string($contents) && trim($contents) !== '') {
+                return $contents;
+            }
+        }
+
+        $normalized = str_replace('\n', "\n", $configured);
+        if (str_contains($normalized, '-----BEGIN')) {
+            return $normalized;
+        }
+
+        $decoded = base64_decode($configured, true);
+        if (is_string($decoded) && str_contains($decoded, '-----BEGIN')) {
+            return $decoded;
+        }
+
+        return $normalized;
     }
 
 
@@ -646,6 +681,15 @@ class SafeHavenApiService
 
         if ($response && $response->successful()) {
             $responseData = $response->json();
+            $bodyStatus = (int) ($responseData['statusCode'] ?? 200);
+
+            if ($bodyStatus >= 400 || !is_array($responseData['data'] ?? null)) {
+                return [
+                    'success' => false,
+                    'error' => $responseData['message'] ?? $responseData['description'] ?? 'Failed to retrieve banks',
+                    'status' => $bodyStatus >= 400 ? $bodyStatus : 500,
+                ];
+            }
 
             # Transform data to the simplified structure
             $banks = collect($responseData['data'])->map(function ($bank) {
@@ -665,7 +709,7 @@ class SafeHavenApiService
 
             return [
                 'success' => false,
-                'error' => $errorData['description'] ?? 'Unknown error occurred',
+                'error' => $errorData['message'] ?? $errorData['description'] ?? 'Unknown error occurred',
                 'status' => $response ? $response->status() : 500
             ];
         }
@@ -714,22 +758,32 @@ class SafeHavenApiService
 
         if ($response && $response->successful()) {
             $responseData = $response->json();
+            $bodyStatus = (int) ($responseData['statusCode'] ?? 200);
+            $accountName = $responseData['data']['accountName'] ?? null;
+
+            if ($bodyStatus >= 400 || empty($accountName)) {
+                return [
+                    'success' => false,
+                    'error' => $responseData['message'] ?? $responseData['description'] ?? 'Unable to resolve account details',
+                    'status' => $bodyStatus >= 400 ? $bodyStatus : 400,
+                ];
+            }
 
             return [
                 'success' => true,
                 'data' => [
-                    'account_number' => $responseData['data']['accountNumber'] ?? null,
-                    'account_name' => $responseData['data']['accountName'] ?? null,
+                    'account_number' => $responseData['data']['accountNumber'] ?? $data['account_number'],
+                    'account_name' => $accountName,
                     'raw' => $responseData
                 ]
             ];
         }
 
-        $errorData = $response ? $response->json() : ['description' => 'No response received'];
+        $errorData = $response ? ($response->json() ?? []) : ['description' => 'No response received'];
 
         return [
             'success' => false,
-            'error' => $errorData['description'] ?? 'Unknown error occurred',
+            'error' => $errorData['message'] ?? $errorData['description'] ?? 'Unknown error occurred',
             'status' => $response ? $response->status() : 500
         ];
     }
@@ -753,6 +807,18 @@ class SafeHavenApiService
 
         if ($response && $response->successful()) {
             $result = $response->json();
+            $bodyStatus = (int) ($result['statusCode'] ?? 200);
+
+            if ($bodyStatus >= 400 || empty($result['data']['sessionId'])) {
+                PaymentLogger::error('SafeHaven Name Enquiry rejected in response payload', [
+                    'accountNumber' => $accountNumber,
+                    'bankCode' => $bankCode,
+                    'statusCode' => $bodyStatus,
+                    'message' => $result['message'] ?? $result['description'] ?? null,
+                ]);
+
+                return null;
+            }
 
             PaymentLogger::log('SafeHaven Name Enquiry successful', [
                 'accountNumber' => $accountNumber,
@@ -795,14 +861,33 @@ class SafeHavenApiService
 
         $response = $this->makeAuthenticatedRequest('POST', '/transfers', $data);
 
-        if ($response && $response->successful()) {
-            return $response->json();
+        if ($response) {
+            $json = $response->json();
+            if ($response->successful() && is_array($json)) {
+                return $json;
+            }
+
+            PaymentLogger::error('SafeHaven Transfer failed', [
+                'params' => $params,
+                'status' => $response->status(),
+                'response' => $response->body()
+            ]);
+
+            if (is_array($json)) {
+                $json['statusCode'] = (int) ($json['statusCode'] ?? $response->status());
+                return $json;
+            }
+
+            return [
+                'statusCode' => $response->status(),
+                'message' => 'SafeHaven returned HTTP ' . $response->status(),
+            ];
         }
 
         PaymentLogger::error('SafeHaven Transfer failed', [
             'params' => $params,
-            'status' => $response ? $response->status() : 'No response',
-            'response' => $response ? $response->body() : 'No response'
+            'status' => 'No response',
+            'response' => 'No response'
         ]);
 
         return null;
@@ -953,15 +1038,14 @@ class SafeHavenApiService
 
     public function resolveDebitAccount($user): string
     {
-        $accountNumber = $user->virtual_accounts->first()?->account_number;
+        $accountNumber = (string) ($user->virtual_accounts->first()?->account_number ?? '');
 
-        $shouldSweep =  (bool) Settings::get('should_sweep', true);
+        $shouldSweep = filter_var(Settings::get('should_sweep', true), FILTER_VALIDATE_BOOLEAN);
 
         if ($shouldSweep) {
-            return $this->default_account;
+            return (string) $this->default_account;
         }
         return $accountNumber;
-
     }
 
     /**
@@ -971,7 +1055,7 @@ class SafeHavenApiService
      */
     public function resolveAutoSweepConfig(): array
     {
-        $shouldSweep =  (bool) Settings::get('should_sweep', true);
+        $shouldSweep = filter_var(Settings::get('should_sweep', true), FILTER_VALIDATE_BOOLEAN);
         if ($shouldSweep) {
             return [
                 'autoSweep' => true,
