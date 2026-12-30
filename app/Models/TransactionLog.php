@@ -279,7 +279,8 @@ class TransactionLog extends Model
         }
 
         #  2. Account status checks
-        if (!$user->is_active || $user->is_account_restricted || $user->is_ban) {
+        $isInactive = $user->is_active !== null && !$user->is_active;
+        if ($isInactive || $user->is_account_restricted || $user->is_ban) {
             $reason = $user->is_ban
                 ? 'Your account is currently banned.'
                 : ($user->is_account_restricted ? 'Your account is currently restricted.' : 'Your account is inactive.');

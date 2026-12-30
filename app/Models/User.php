@@ -83,6 +83,7 @@ class User extends Authenticatable
         'has_completed_onboarding' => 'boolean',
         'is_ban' => 'boolean',
         'is_account_restricted' => 'boolean',
+        'is_active' => 'boolean',
     ];
 
     /**
