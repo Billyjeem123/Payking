@@ -2,20 +2,34 @@
 
 namespace App\Services;
 
+use App\Models\Settings;
 use Exception;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class UploadService
 {
+    private const ALLOWED_LOCAL_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif', 'avif', 'pdf'];
+
+    public function getActiveStorageProvider(): string
+    {
+        $provider = strtolower(trim((string) Settings::get('image_storage_provider', 'cloudinary')));
+
+        return in_array($provider, ['cloudinary', 'local'], true)
+            ? $provider
+            : 'cloudinary';
+    }
+
     public function processSingleImageUpload(array $validatedData): array
     {
         $image = $validatedData['image'] ?? null;
 
         Log::info('Single image upload initiated', [
+            'provider' => $this->getActiveStorageProvider(),
             'image_present' => isset($validatedData['image']),
             'image_type' => get_debug_type($image),
             'is_uploaded_file' => $image instanceof UploadedFile,
@@ -37,7 +51,7 @@ class UploadService
             );
         }
 
-        return $this->uploadToCloudinary($image);
+        return $this->uploadImage($image);
     }
 
     public function processMultipleImageUploads(array $validatedData): array
@@ -96,7 +110,7 @@ class UploadService
 
             try {
 
-                $uploadedImage = $this->uploadToCloudinary($image);
+                $uploadedImage = $this->uploadImage($image);
 
                 $uploadedImages[] = $uploadedImage;
 
@@ -227,12 +241,52 @@ class UploadService
         return [$cloudName, $apiKey, $apiSecret];
     }
 
+    protected function uploadImage(UploadedFile $image): array
+    {
+        if ($this->getActiveStorageProvider() === 'local') {
+            return $this->uploadToLocal($image);
+        }
+
+        return $this->uploadToCloudinary($image);
+    }
+
+    protected function uploadToLocal(UploadedFile $image): array
+    {
+        $guessed = strtolower((string) ($image->guessExtension() ?: $image->getClientOriginalExtension()));
+        $clientExt = strtolower((string) $image->getClientOriginalExtension());
+
+        if (in_array($guessed, self::ALLOWED_LOCAL_EXTENSIONS, true)) {
+            $extension = $guessed;
+        } elseif (in_array($clientExt, self::ALLOWED_LOCAL_EXTENSIONS, true)) {
+            $extension = $clientExt;
+        } else {
+            throw new HttpException(422, 'Unsupported file type.');
+        }
+
+        $filename = time() . '_' . Str::random(10) . '.' . $extension;
+
+        $storedPath = Storage::disk('public')->putFileAs('images', $image, $filename);
+
+        if (!$storedPath) {
+            Log::error('Local server image upload failed', [
+                'filename' => $filename,
+            ]);
+
+            throw new HttpException(400, 'Failed to store file on local server');
+        }
+
+        return [
+            'path' => $storedPath,
+            'url'  => Storage::disk('public')->url($storedPath),
+        ];
+    }
+
     public function uploadCountryFlag(UploadedFile $image): array
     {
         if (!$image->isValid()) {
             throw new HttpException(422, 'Invalid country flag image.');
         }
 
-        return $this->uploadToCloudinary($image);
+        return $this->uploadImage($image);
     }
 }

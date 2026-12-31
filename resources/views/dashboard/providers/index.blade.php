@@ -18,6 +18,18 @@
                         </div>
                     </div>
 
+                    @if(session('success'))
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            {{ session('success') }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    @elseif(session('error'))
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            {{ session('error') }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    @endif
+
                     <div class="row">
 
                         <!-- 1. Payment Gateway Provider -->
@@ -109,17 +121,6 @@
                                     </span>
                                 </div>
                                 <div class="card-body d-flex flex-column justify-content-between">
-                                    @if(session('success'))
-                                        <div class="alert alert-success alert-dismissible fade show" role="alert">
-                                            {{ session('success') }}
-                                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                                        </div>
-                                    @elseif(session('error'))
-                                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                                            {{ session('error') }}
-                                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                                        </div>
-                                    @endif
                                     <form action="{{ route('user.save-provider') }}" method="POST">
                                         @csrf
                                         <div class="mb-3">
@@ -129,6 +130,35 @@
                                             </select>
                                         </div>
                                         <button type="submit" class="btn btn-primary w-100">Save KYC Provider</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 5. Image Storage Provider -->
+                        <div class="col-md-6 col-lg-4 mb-3">
+                            <div class="card h-100">
+                                <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                                    <h4 class="card-title text-dark mb-0">Image Storage</h4>
+                                    @php $activeImageProvider = \App\Models\Settings::get('image_storage_provider', 'cloudinary'); @endphp
+                                    <span class="badge bg-info">
+                                        Active: {{ $activeImageProvider === 'local' ? 'Local Server' : 'Cloudinary' }}
+                                    </span>
+                                </div>
+                                <div class="card-body d-flex flex-column justify-content-between">
+                                    <form action="{{ route('user.save-provider') }}" method="POST">
+                                        @csrf
+                                        <div class="mb-3">
+                                            <label for="image_storage_provider" class="form-label">Default Image Upload Storage</label>
+                                            <select name="image_storage_provider" id="image_storage_provider" class="form-control">
+                                                <option value="cloudinary" {{ $activeImageProvider === 'cloudinary' ? 'selected' : '' }}>Cloudinary (Cloud)</option>
+                                                <option value="local" {{ $activeImageProvider === 'local' ? 'selected' : '' }}>Local Server Storage</option>
+                                            </select>
+                                            <small class="text-muted d-block mt-1">
+                                                When Local Server Storage is selected, uploaded images are stored directly on this server under <code>storage/app/public</code>.
+                                            </small>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary w-100">Save Image Storage</button>
                                     </form>
                                 </div>
                             </div>

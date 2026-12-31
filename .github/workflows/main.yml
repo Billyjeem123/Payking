@@ -107,6 +107,9 @@ jobs:
             "$PHP_BIN" artisan config:cache
             "$PHP_BIN" artisan route:cache
             "$PHP_BIN" artisan view:cache
+            if [ ! -L public/storage ]; then
+              "$PHP_BIN" artisan storage:link || true
+            fi
 
       - name: ✅ Deployment Complete
         run: echo "PayKing (${{ env.DEPLOY_ENV }}) deployed successfully to ${{ env.DEPLOY_PATH }}!"

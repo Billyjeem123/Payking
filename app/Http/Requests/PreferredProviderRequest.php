@@ -30,6 +30,7 @@ class PreferredProviderRequest extends FormRequest
             'international_airtime_provider'=> 'nullable|string',
             'sell_giftcard_provider'   => 'nullable|string',
             'kyc_provider'             => 'nullable|string|in:dojah,smileid',
+            'image_storage_provider'   => 'nullable|string|in:cloudinary,local',
         ];
     }
 }
