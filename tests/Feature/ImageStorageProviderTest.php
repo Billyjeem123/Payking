@@ -163,4 +163,21 @@ class ImageStorageProviderTest extends TestCase
         $this->assertSame('https://res.cloudinary.com/demo-cloud/image/upload/images/cloud_123.png', $result['url']);
         Http::assertSent(fn ($request) => str_contains($request->url(), 'api.cloudinary.com/v1_1/demo-cloud/auto/upload'));
     }
+
+    public function test_kyc_document_url_normalizer_fixes_scheme_less_host_urls(): void
+    {
+        $kyc = new \App\Models\Kyc([
+            'selfie_image' => 'staging.paykingweb.com/storage/kyc_images/4b16fp_1798727103.jpg',
+            'id_image_url' => 'https://res.cloudinary.com/demo/image/upload/v1/id.jpg',
+        ]);
+
+        $this->assertSame(
+            'https://staging.paykingweb.com/storage/kyc_images/4b16fp_1798727103.jpg',
+            $kyc->selfie_image
+        );
+        $this->assertSame(
+            'https://res.cloudinary.com/demo/image/upload/v1/id.jpg',
+            $kyc->id_image_url
+        );
+    }
 }
