@@ -472,9 +472,9 @@ class SogoAfricaService
         $host = $this->base_url . "bills/electricity/verify-meter";
 
         $data_to_send = [
-            'disco_slug'   => strtolower(trim($data['type'] ?? '')),
-            'meter_number' => $data['meter_number'] ?? '',
-            'meter_type'   => strtolower(trim($data['payment_type'] ?? $data['meter_type'] ?? 'prepaid')),
+            'disco_slug'   => strtolower(trim((string) ($data['type'] ?? ''))),
+            'meter_number' => trim((string) ($data['meter_number'] ?? '')),
+            'meter_type'   => $this->normalizeElectricityMeterType($data),
         ];
 
         $response = self::sendApiRequest($host, $data_to_send, 'POST');
@@ -594,10 +594,10 @@ class SogoAfricaService
     {
         try {
             $data_to_send = [
-                'disco_slug'    => $data['electricity_type'],
-                'amount'    => $data['amount'],
-                'meter_number'  => $data['meter_number'],
-                'meter_type'   => $data['variation_code'] ?? 'prepaid',
+                'disco_slug'   => strtolower(trim((string) ($data['electricity_type'] ?? ''))),
+                'amount'       => $data['amount'],
+                'meter_number' => trim((string) ($data['meter_number'] ?? '')),
+                'meter_type'   => $this->normalizeElectricityMeterType($data),
             ];
 
             $idempotencyKey = request()->attributes->get('idempotency_key');
@@ -610,6 +610,18 @@ class SogoAfricaService
                 'message' => $e->getMessage()
             ]);
         }
+    }
+
+    private function normalizeElectricityMeterType(array $data): string
+    {
+        $raw = strtolower(trim((string) (
+            $data['variation_code']
+            ?? $data['payment_type']
+            ?? $data['meter_type']
+            ?? 'prepaid'
+        )));
+
+        return in_array($raw, ['prepaid', 'postpaid'], true) ? $raw : 'prepaid';
     }
 
     # --- BASE API HTTP CLIENT ---
