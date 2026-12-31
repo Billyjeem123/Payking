@@ -168,12 +168,22 @@ class ImageStorageProviderTest extends TestCase
     {
         $kyc = new \App\Models\Kyc([
             'selfie_image' => 'staging.paykingweb.com/storage/kyc_images/4b16fp_1798727103.jpg',
+            'id_back_url' => 'staging.paykingweb.com/storage/kyc_images/back_1798727103.jpg',
+            'bv_image_url' => 'staging.paykingweb.com/storage/kyc_images/bvn_1798727103.jpg',
             'id_image_url' => 'https://res.cloudinary.com/demo/image/upload/v1/id.jpg',
         ]);
 
         $this->assertSame(
             'https://staging.paykingweb.com/storage/kyc_images/4b16fp_1798727103.jpg',
             $kyc->selfie_image
+        );
+        $this->assertSame(
+            'https://staging.paykingweb.com/storage/kyc_images/back_1798727103.jpg',
+            $kyc->id_back_url
+        );
+        $this->assertSame(
+            'https://staging.paykingweb.com/storage/kyc_images/bvn_1798727103.jpg',
+            $kyc->bv_image_url
         );
         $this->assertSame(
             'https://res.cloudinary.com/demo/image/upload/v1/id.jpg',

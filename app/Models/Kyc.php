@@ -36,6 +36,16 @@ class Kyc extends Model
         return self::normalizeDocumentUrl($value);
     }
 
+    public function getIdBackUrlAttribute($value): ?string
+    {
+        return self::normalizeDocumentUrl($value);
+    }
+
+    public function getBvImageUrlAttribute($value): ?string
+    {
+        return self::normalizeDocumentUrl($value);
+    }
+
     public function getUtilityBillAttribute($value): ?string
     {
         return self::normalizeDocumentUrl($value);
